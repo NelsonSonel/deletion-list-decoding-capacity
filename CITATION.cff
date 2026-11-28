@@ -1,0 +1,42 @@
+cff-version: 1.2.0
+message: "If you use this software or the results, please cite the paper and this release."
+title: "The List-Decoding Capacity of the q-ary Adversarial Deletion Channel: Lean 4 proofs and manuscript"
+type: software
+authors:
+  - given-names: Nelson
+    family-names: "Le Pezennec"
+    affiliation: "Independent Researcher, Lille, France"
+    email: "sonel.communication@gmail.com"
+    orcid: "https://orcid.org/0009-0001-2563-8284"
+version: "1.0.0"
+date-released: "2026-11-28"
+license: MIT
+repository-code: "https://github.com/NelsonSonel/deletion-list-decoding-capacity"
+url: "https://github.com/NelsonSonel/deletion-list-decoding-capacity"
+# Note: insert Zenodo DOI after v1.0.0 release
+keywords:
+  - deletion channel
+  - list decoding
+  - channel capacity
+  - coding theory
+  - Lean 4
+  - formal verification
+abstract: >-
+  Pure Lean 4 (v4.33.1, core library only) proofs of the fractional transversal inequality
+  sum_{y in D_t(x)} 1/C(r(y)+t-1, t) >= 1 for deletion balls, of the exact finite-length
+  list-decoding converse (q-1)^t C(n-1,t) |C| <= L (q^n - q sum_{j<t} (q-1)^j C(n-1,j)) for
+  q-ary codes with list size L against t deletions, and of its closed-form evaluation; together
+  with the LaTeX manuscript showing that the list-decoding capacity of the q-ary adversarial
+  deletion channel is 1 - H_q(delta) for delta <= 1 - 1/q and 0 beyond.
+preferred-citation:
+  type: article
+  title: "The List-Decoding Capacity of the q-ary Adversarial Deletion Channel"
+  authors:
+    - given-names: Nelson
+      family-names: "Le Pezennec"
+      affiliation: "Independent Researcher, Lille, France"
+      email: "sonel.communication@gmail.com"
+      orcid: "https://orcid.org/0009-0001-2563-8284"
+  year: 2026
+  url: "https://github.com/NelsonSonel/deletion-list-decoding-capacity"
+  notes: "Preprint."

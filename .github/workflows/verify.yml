@@ -1,0 +1,42 @@
+name: verify
+
+# Rebuilds the Lean 4 development from source on every push and pull request, checks the axioms of
+# every headline theorem and replays the kernel with `leanchecker --fresh` (see verify.sh).
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # checkout@v7 and upload-artifact@v7 run on Node 24. The v4 releases declare the Node 20 runtime,
+      # which GitHub removed from hosted runners on 23 September 2026.
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Install elan
+        run: |
+          curl --retry 3 -fsSL https://raw.githubusercontent.com/leanprover/elan/v4.4.0/elan-init.sh \
+            | sh -s -- -y --no-modify-path --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Verify (hashes, build, axioms, leanchecker, leanchecker --fresh)
+        run: bash verify.sh
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lean-build-logs
+          path: build/*.log
+          if-no-files-found: ignore

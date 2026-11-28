@@ -1,0 +1,854 @@
+% =====================================================================================================
+% Build:  pdflatex paper_a && bibtex paper_a && pdflatex paper_a && pdflatex paper_a
+%         (or: tectonic paper_a.tex).  Only standard packages; converts to IEEEtran by changing the
+%         documentclass line and the title block.
+% =====================================================================================================
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amsthm,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={The List-Decoding Capacity of the q-ary Adversarial Deletion Channel},pdfauthor={Nelson Le Pezennec}}
+
+% ---------- theorem environments ----------
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[lemma]{Proposition}
+\newtheorem{claim}[lemma]{Claim}
+\theoremstyle{definition}
+\newtheorem{definition}[lemma]{Definition}
+\newtheorem{remark}[lemma]{Remark}
+\newtheorem{example}[lemma]{Example}
+
+\newenvironment{restated}[1]{\par\medskip\noindent\textbf{#1 (restated).}\ \itshape}{\par\medskip}
+
+% ---------- macros ----------
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:\,\nolinkurl{#1}}}
+\DeclareUrlCommand\lean{\urlstyle{tt}}% Lean identifiers; line breaks allowed at . and _
+\newcommand{\eps}{\varepsilon}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\sub}{\sqsubseteq}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\Cq}{C^{(q)}_{\mathrm{del}}}
+\newcommand{\Bq}{B_{q,t}(n)}
+\DeclareMathOperator{\BDCcap}{Cap}
+\DeclareMathOperator{\supp}{supp}
+\newcommand{\BDC}{\mathrm{BDC}}
+\newcommand{\Ber}{\mathrm{Bin}}
+
+\title{The List-Decoding Capacity of the $q$-ary Adversarial Deletion Channel}
+
+\author{Nelson Le Pezennec%
+\thanks{Independent Researcher, Lille, France. E-mail: \href{mailto:sonel.communication@gmail.com}{\nolinkurl{sonel.communication@gmail.com}}. ORCID: \href{https://orcid.org/0009-0001-2563-8284}{0009-0001-2563-8284}.
+Lean~4 proofs and release bundle: available at \url{https://github.com/NelsonSonel/deletion-list-decoding-capacity}.}}%
+% Note: insert Zenodo DOI after v1.0.0 release
+
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We determine the list-decoding capacity of the $q$-ary adversarial deletion channel for every fixed alphabet size $q\ge2$: it is $1-H_q(\delta)$ for a deletion fraction $0\le\delta\le1-1/q$ and $0$ for $1-1/q\le\delta\le1$, where $H_q$ is the $q$-ary entropy function. Constant list sizes (depending on the gap to capacity) yield the same capacity as polynomial and $q^{o(n)}$ lists, and the converse is strong: at rate $\eps$ above capacity some received word is a subsequence of at least $q^{(\eps-o(1))n}$ codewords. Achievability by random codes was known; our contribution is the converse. Its core is a fractional transversal inequality for deletion balls: for every $t\ge1$ and every word $x$ of length $n>t$, $\sum_{y\in D_t(x)}\binom{r(y)+t-1}{t}^{-1}\ge1$, where $D_t(x)$ is the set of length-$(n-t)$ subsequences of $x$ and $r(y)$ counts the runs of $y$, with equality if and only if every run of $x$ has length at least $t+1$. Double counting yields, for every $(t,L)$-list-decodable code $C\subseteq[q]^n$ with $1\le t<n$, $(q-1)^t\binom{n-1}{t}|C|\le L\bigl(q^n-q\sum_{j<t}(q-1)^j\binom{n-1}{j}\bigr)$; for multiple deletions Kulkarni and Kiyavash had obtained this expression as a lower bound on their reciprocal-ball-size bound. The proof combines a deletion Markov chain with forced keeps, a Beta integral, and a formal derivation acting on transfer matrices that produces polynomials with nonnegative Bernstein coefficients. Consequently, the binary deletion list-decoding capacity left open by Con, Doron and Ribeiro is $1-h_2(\delta)$ on $[0,1/2]$ and $0$ beyond; it lies strictly below the Shannon capacity of the binary deletion channel for every $\delta\in(0,1)$; the deletion-only outer bounds of Haeupler, Shahrasbi and Sudan are strict overestimates; and their alphabet-size lower bound holds with the exact leading exponent. The inequality and the finite-length converse are formalized in Lean~4 (core library only, standard axioms only) and pass Lean's kernel replay checker.
+\end{abstract}
+
+% =====================================================================================================
+\section{Introduction}\label{sec:intro}
+
+Deletions model the loss of synchronization between a sender and a receiver. In the adversarial deletion channel over $[q]=\{0,1,\dots,q-1\}$, a codeword $x\in[q]^n$ is transmitted and an adversary deletes $t=\lfloor\delta n\rfloor$ of its symbols, leaving a subsequence $y$ of $x$ of length $n-t$. Unique decoding requires that no two codewords share such a subsequence, whereas list decoding permits the decoder to return a short list of candidates. Combinatorially, a code $C\subseteq[q]^n$ is \emph{$(t,L)$-list-decodable} if every word $y\in[q]^{n-t}$ is a subsequence of at most $L$ codewords, and the \emph{list-decoding capacity} is the supremum of rates achievable with list size polynomial in $n$~\cite{HSS18,HS22,CDR26}.
+
+For bit flips up to relative radius $1/2$ and for erasures, the list-decoding capacity is classical and coincides with the Shannon capacity of the corresponding memoryless channel; see~\cite[\S1]{CDR26}. For deletions, the list-decoding capacity remained open. Haeupler, Shahrasbi and Sudan~\cite[Thm.~1.6]{HSS18} showed that uniformly random $q$-ary codes are list-decodable from a $\delta<1-1/q$ fraction of deletions at every rate below $1-H_q(\delta)$ with constant list size, and that random codes achieve no higher rate; see also~\cite[Cor.~14]{LTX20}. Their outer bound for deletions~\cite[Thm.~1.3]{HSS18}, obtained from an alphabet-reduction attack, is piecewise linear in $\delta$ and equals $1-2\delta$ for $q=2$. Extending these inner and outer bounds to mixed insertions and deletions, Haeupler and Shahrasbi wrote that they ``generally believe [their] outer bounds to be closer to the true zero-error list-decoding channel capacity''~\cite[\S1]{HS22}. Most recently, Con, Doron and Ribeiro~\cite{CDR26} determined the binary \emph{insertion} list-decoding capacity. For deletions, they proved that the list-decoding capacity is bounded above by the Shannon capacity $\BDCcap(\BDC_\delta)$ of the binary deletion channel~\cite[Thm.~1.3]{CDR26} and equals $1-h_2(\delta)+o(\delta)$ as $\delta\to0$~\cite[Thm.~1.4]{CDR26}. They asked whether Markov codes could improve on $1-h_2(\delta)$, ``or even determine $C_{\mathrm{del}}(\delta)$ exactly'', and showed that the symmetric order-1 Markov ensembles they analyze do not~\cite[\S1.1.2]{CDR26}.
+
+\subsection{Main results}
+
+Throughout, $D_t(x)$ is the \emph{set} of distinct subsequences of $x$ of length $|x|-t$, $r(y)$ is the number of maximal runs of equal symbols in $y$, and
+\[
+  F_t(x)\ :=\ \sum_{y\in D_t(x)}\binom{r(y)+t-1}{t}^{-1}.
+\]
+
+\begin{theorem}[Fractional transversal inequality]\label{thm:dual}
+Let $q\ge2$, $t\ge1$, $n>t$ and $x\in[q]^n$. Then $F_t(x)\ge 1$, with equality if and only if every run of $x$ has length at least $t+1$.
+\end{theorem}
+
+Theorem~\ref{thm:dual} says that the weights $w(y)=\binom{r(y)+t-1}{t}^{-1}$ form a fractional transversal (a feasible dual solution) of the hypergraph of deletion balls $\{D_t(x):x\in[q]^n\}$. Summing it over a code and counting incidences gives a finite-length converse. Define
+\begin{equation}\label{eq:B}
+  \Bq\ :=\ \frac{q^n-q\sum_{j=0}^{t-1}(q-1)^j\binom{n-1}{j}}{(q-1)^t\binom{n-1}{t}}
+  \ =\ \frac{q}{(q-1)^t\binom{n-1}{t}}\sum_{j=t}^{n-1}(q-1)^j\binom{n-1}{j}.
+\end{equation}
+
+\begin{theorem}[Finite-length list-decoding converse]\label{thm:list}
+Let $q\ge2$, $1\le t<n$ and $L\ge0$. Every $(t,L)$-list-decodable code $C\subseteq[q]^n$ satisfies $|C|\le L\cdot\Bq$, that is,
+\[
+  (q-1)^t\binom{n-1}{t}\,|C|\ \le\ L\Bigl(q^n-q\sum_{j=0}^{t-1}(q-1)^j\binom{n-1}{j}\Bigr).
+\]
+\end{theorem}
+
+The proof of Theorem~\ref{thm:dual} also yields a local inequality between consecutive deletion balls; it implies the run bound $|D_t(x)|\le\binom{r(x)+t-1}{t}$ for nonempty $x$~\cite[Eq.~(1)]{Lev66}, \cite[Eq.~(21)]{KK13} (Corollary~\ref{cor:lev}).
+
+\begin{corollary}[Local deletion-ball inequality]\label{cor:local}
+For every word $x$ over any alphabet and every integer $t\ge0$,
+\[
+  (t+1)\,|D_{t+1}(x)|\ \le\ \sum_{y\in D_t(x)}\bigl(r(y)+t\bigr).
+\]
+\end{corollary}
+
+Let $\Cq(\delta)$ denote the list-decoding capacity (Definition~\ref{def:capacity}).
+
+\begin{theorem}[List-decoding capacity and strong converse]\label{thm:capacity}
+Fix $q\ge2$ and $\delta\in[0,1]$, and put
+\[
+  C^{(q)}(\delta)\ :=\ \begin{cases} 1-H_q(\delta), & 0\le\delta\le 1-1/q,\\ 0, & 1-1/q\le\delta\le1.\end{cases}
+\]
+\begin{enumerate}
+\item[(a)] \emph{Strong converse.} There is a sequence $\kappa_n=\kappa_n(q,\delta)$ with $\kappa_n=o(n)$ (in fact $\kappa_n=O(\log n)$) such that every $(\lfloor\delta n\rfloor,L)$-list-decodable code $C\subseteq[q]^n$ satisfies $|C|\le L\,q^{C^{(q)}(\delta)n+\kappa_n}$. In particular, if $|C|\ge q^{(C^{(q)}(\delta)+\eps)n}$ then $L\ge q^{(\eps-o(1))n}$.
+\item[(b)] \emph{Achievability}~\cite[Thm.~1.6]{HSS18}. If $0\le\delta<1-1/q$ and $0<\eps\le C^{(q)}(\delta)$, then for every $n>1/\eps$ there is a $(\lfloor\delta n\rfloor,\lceil(1-\delta)/\eps\rceil)$-list-decodable code $C\subseteq[q]^n$ with $|C|=\lfloor q^{(C^{(q)}(\delta)-\eps)n}\rfloor$.
+\end{enumerate}
+Consequently $\Cq(\delta)=C^{(q)}(\delta)$, whether list sizes are required to be constant (depending on the gap to capacity), polynomial in $n$, or only $q^{o(n)}$.
+\end{theorem}
+
+For $q=2$ this gives $C^{(2)}_{\mathrm{del}}(\delta)=1-h_2(\delta)$ on $[0,1/2]$, which answers the question of~\cite{CDR26} quoted above. It also shows that the bound $C^{(2)}_{\mathrm{del}}(\delta)\le\BDCcap(\BDC_\delta)$ of~\cite[Thm.~1.3]{CDR26} is never tight in the interior:
+
+\begin{theorem}[Strict separation from the binary deletion channel]\label{thm:separation}
+For every $\delta\in(0,1)$, $C^{(2)}_{\mathrm{del}}(\delta)<\BDCcap(\BDC_\delta)$.
+\end{theorem}
+
+\subsection{What is new and what is known}
+
+To place these results in context, we separate what is new from what was previously known.
+\begin{itemize}
+\item \emph{Achievability is known.} The lower bound $1-H_q(\delta)$ with constant list size is due to Haeupler, Shahrasbi and Sudan~\cite[Thm.~1.6]{HSS18}; see also Liu, Tjuawinata and Xing~\cite[Cor.~14]{LTX20}, whose deletion statement holds for $\delta<1-1/q$. Their derivation invokes Lemma~9 and Corollary~12, and an error in Lemma~9 affecting their insertion result (Corollary~13) is noted in~\cite[footnote~3]{CDR26}. For completeness, Proposition~\ref{prop:achieve} gives a short self-contained proof with list size $\lceil(1-\delta)/\eps\rceil$ at every block length $n>1/\eps$ (matching up to rounding the trade-off $R<1-H_q(\delta)-\frac{1-\delta}{l+1}$ for list size $l$ in~\cite[Thm.~1.6]{HSS18}), and handles rates above $1/2$ by sampling without replacement.
+\item \emph{The closed form is known, as a lower bound.} Kulkarni and Kiyavash~\cite{KK13} proved that a $t$-deletion-correcting code satisfies $|C|\le K_{q,t}(n):=\sum_{y\in[q]^{n-t}}|D_t(y)|^{-1}$~\cite[Thm.~4.1]{KK13}, and showed in~\cite[Lemma~4.2]{KK13} that $K_{q,t}(n)\ge\Bq$ for $n>2t$. For $t=1$ the expression $B_{q,1}(n)=(q^n-q)/((q-1)(n-1))$ is their single-deletion bound~\cite[Thm.~3.1]{KK13}. For $t\ge2$, however, knowing $|C|\le K_{q,t}(n)$ and $\Bq\le K_{q,t}(n)$ does not bound $|C|$ by $\Bq$.
+\item \emph{Our contribution} is Theorem~\ref{thm:dual}: the reciprocal binomial weights form a fractional transversal for all $q\ge2$, $t\ge1$, $n>t$ and $x\in[q]^n$, with the exact equality characterization. Theorem~\ref{thm:list} follows by double counting for every list size $L$, turning the expression of~\cite[Lemma~4.2]{KK13} into a valid finite-length upper bound. Combined with the known achievability, it yields Theorem~\ref{thm:capacity}, including the strong converse. To our knowledge, no earlier proof of the converse $\Cq(\delta)\le1-H_q(\delta)$ exists; we searched arXiv submissions from January~2025 to 28~November~2026 and traced the references of the papers cited here, though we cannot exclude results stated in different terminology.
+\end{itemize}
+
+\paragraph{Further consequences.}
+(i) The deletion-only outer bounds of~\cite[Thm.~1.3]{HSS18}, which the general outer bound of~\cite{HS22} matches on the deletion-only cut, exceed $1-H_q(\delta)$ at every $\delta\in(0,1-1/q)$ (Proposition~\ref{prop:hss-outer}). So, for deletions, the belief of~\cite{HS22} quoted above does not hold: the random-coding inner bound is the truth. (ii) Theorem~\ref{thm:separation} holds at every $\delta\in(0,1)$. (iii) The necessary alphabet size of~\cite[Cor.~1.4]{HSS18} holds with the exact exponent $\ln q\ge(h(\delta)-o(1))/\eps$, where $h$ is the binary entropy in nats, with matching sufficiency to leading order as $\eps\downarrow0$ (Corollary~\ref{cor:alphabet}). (iv) With $L=1$, Theorem~\ref{thm:capacity} gives the unique-decoding bound $1-H_q(\delta)$. On all of $(0,1-1/q)$ it is strictly below the explicit curves of Yasunaga~\cite{Yas24} and the Elias-type bound of Kiah, Wei and Zeng~\cite{KWZ26} for every $q$, and below Yang's optimized bound~\cite{Yang26} and the Levenshtein-type bound of~\cite{KWZ26} for $q=2$. Within about $10^{-39}$ of $\delta=1/2$ the bound of Guruswami, He and Li~\cite{GHL23} is stronger (Section~\ref{sec:unique}). (v) At fixed $0<\delta\le1/2$ and $t=\lfloor\delta n\rfloor$, $\Bq$ is exponentially smaller than the finite sum $K_{q,t}(n)$ (Proposition~\ref{prop:kk}).
+
+\paragraph{Formal verification.}
+Theorem~\ref{thm:dual} (inequality part), Theorem~\ref{thm:list}, the closed-form evaluation of Lemma~\ref{lem:closed} and Corollary~\ref{cor:local} are formalized in Lean~4~\cite{dMU21,Lean4331}, core library only (no Mathlib), with no \texttt{sorry} and no \lean{native_decide}. Every main theorem depends only on the axioms \texttt{propext}, \lean{Classical.choice} and \lean{Quot.sound}, and the compiled modules pass the kernel replay checker \texttt{leanchecker -{}-fresh}. An independent operational restatement of list decodability is proved equivalent to the definition used in the proof. Section~\ref{sec:lean} gives the correspondence and what is not formalized.
+
+\paragraph{Related work.}
+Wachter-Zeh~\cite{Wac18} initiated the study of Johnson-type bounds for insdel lists in terms of the minimum edit distance; the amended bound of Hayashi and Yasunaga and a recent improvement are stated in Yang~\cite[Thms.~1.1 and~1.3]{Yang26}. Guruswami, Haeupler and Shahrasbi~\cite{GHS21} characterized the fractions of insertions and deletions for which positive-rate list decoding is possible for each fixed alphabet size. For unique decoding, upper bounds go back to Levenshtein~\cite{Lev66} and include~\cite{KK13,CK14,CK16,Yas24,KWZ26,Yang26}; the zero-rate threshold for binary deletions lies in $[\sqrt2-1,1/2)$~\cite{BGH17,GHL23}. For the Shannon capacity of the binary deletion channel see the survey~\cite{CR21} and~\cite{DG06,RC23,Soy26}.
+
+\paragraph{Organization.}
+Section~\ref{sec:prelim} fixes notation. Section~\ref{sec:dual} proves Theorem~\ref{thm:dual} and Corollary~\ref{cor:local}. Section~\ref{sec:capacity} proves Theorems~\ref{thm:list} and~\ref{thm:capacity}. Section~\ref{sec:separation} proves Theorem~\ref{thm:separation}. Section~\ref{sec:compare} compares with prior bounds. Section~\ref{sec:lean} describes the formalization, and Section~\ref{sec:open} lists open problems.
+
+% =====================================================================================================
+\section{Preliminaries}\label{sec:prelim}
+
+\paragraph{Words.} For $q\ge2$, $[q]=\{0,\dots,q-1\}$ and $[q]^n$ is the set of words of length $n$; $\varepsilon$ is the empty word and $|x|$ the length of $x$. We write $y\sub x$ if $y$ is a (not necessarily contiguous) subsequence of $x$. For $0\le t\le|x|$, $D_t(x):=\{y:\ y\sub x,\ |y|=|x|-t\}$ is a set: a word obtained in several ways is counted once. For $t>|x|$, $D_t(x)=\emptyset$. Note $D_0(x)=\{x\}$ and $D_{|x|}(x)=\{\varepsilon\}$. Except in Section~\ref{sec:dual}, where it plays no role, the alphabet is $[q]$.
+
+\paragraph{Runs.} A run of $y$ is a maximal block of equal consecutive symbols; $r(y)$ is the number of runs, with $r(\varepsilon)=0$. Deleting a symbol never increases the number of runs, so $r(y)\le r(x)$ whenever $y\sub x$.
+
+\paragraph{Entropy.} $h_2(p)=-p\log_2p-(1-p)\log_2(1-p)$ and $H_q(p)=p\log_q(q-1)-p\log_qp-(1-p)\log_q(1-p)$, with $0\log0=0$. The function $H_q$ is continuous and strictly concave on $[0,1]$, strictly increasing on $[0,1-1/q]$, and $H_q(1-1/q)=1$. We set $0^0=1$. Binomial coefficients $\binom ab$ vanish unless $0\le b\le a$.
+
+\begin{definition}[List decodability]\label{def:list}
+Let $0\le t\le n$ and $L\ge0$. A code $C\subseteq[q]^n$ is \emph{$(t,L)$-list-decodable} if
+\[
+  \bigl|\{x\in C:\ y\sub x\}\bigr|\ =\ \bigl|\{x\in C:\ y\in D_t(x)\}\bigr|\ \le\ L\qquad\text{for every } y\in[q]^{n-t}.
+\]
+A $(t,1)$-list-decodable code is a $t$-deletion-correcting code: its balls $D_t(x)$, $x\in C$, are pairwise disjoint.
+\end{definition}
+
+\begin{remark}[Exactly $t$ versus at most $t$ deletions]\label{rem:upto}
+Definition~\ref{def:list} counts received words after \emph{exactly} $t$ deletions. This loses nothing~\cite[Remark~2.4]{CDR26}: if a word $y$ with $n-t\le|y|\le n$ is a subsequence of $x_1,\dots,x_k$, then so is its prefix of length $n-t$. Hence a code is $(t,L)$-list-decodable if and only if every word obtained by \emph{at most} $t$ deletions is compatible with at most $L$ codewords. This is formalized as \lean{RedTeam.up_to} (Section~\ref{sec:lean}). All our converses assume only the exact-$t$ property, so they also hold for the at-most-$t$ notion.
+\end{remark}
+
+\begin{definition}[List-decoding capacity]\label{def:capacity}
+Fix $q\ge2$ and $\delta\in[0,1]$. Let $\mathcal L$ be a class of functions $L:\N\to\N$; we use the constant functions, the polynomially bounded functions, and the functions with $\log L(n)=o(n)$. The capacity $\Cq(\delta;\mathcal L)$ is the supremum of the rates $R\ge0$ for which there exist $L\in\mathcal L$ and, for all sufficiently large $n$, codes $C_n\subseteq[q]^n$ with $|C_n|\ge q^{Rn}$ that are $(\lfloor\delta n\rfloor,L(n))$-list-decodable. For polynomially bounded lists this is the definition of~\cite[\S1]{CDR26} ($q=2$) and of~\cite{HSS18,HS22}. We write $\Cq(\delta)$ when the three values agree, which Theorem~\ref{thm:capacity} shows. Our converse holds for every single block length, so it also covers definitions based on $\limsup_n\frac1n\log_q|C_n|$.
+\end{definition}
+
+\begin{lemma}[Counting by runs]\label{lem:runs}
+For $m\ge1$ and $1\le r\le m$, exactly $q(q-1)^{r-1}\binom{m-1}{r-1}$ words of $[q]^m$ have $r$ runs.
+\end{lemma}
+\begin{proof}
+Choose the $r-1$ positions among the $m-1$ gaps where a new run starts, the first symbol ($q$ ways), and the symbol of each later run, which must differ from the previous one ($q-1$ ways each).
+\end{proof}
+
+\begin{lemma}[Supersequences]\label{lem:super}
+Let $0\le t\le n$ and $y\in[q]^{n-t}$. The number of $x\in[q]^n$ with $y\sub x$ is $V_q(n,t):=\sum_{j=0}^{t}\binom nj(q-1)^j$, independently of $y$.
+\end{lemma}
+\begin{proof}
+Extend $y$ to an infinite sequence $y'=y_1y_2\cdots y_{n-t}aaa\cdots$ for some fixed $a\in[q]$. Let $X$ be uniform on $[q]^n$ and scan it greedily against $y'$: keep a pointer $k$, initially $1$; at step $i$, if $X_i=y'_k$ (a match) increase $k$, otherwise record a mismatch. Since $X_i$ is uniform and independent of $X_1,\dots,X_{i-1}$, which determine $k$, each step is a match with probability exactly $1/q$, independently of the past. So the number of mismatches is binomial with parameters $n$ and $1-1/q$. The greedy leftmost embedding is optimal: if $y\sub X$ with positions $e_1<\dots<e_{n-t}$, the greedy match of $y_j$ occurs at a position at most $e_j$, by induction on $j$. Hence $y\sub X$ if and only if the scan makes at least $n-t$ matches, that is, at most $t$ mismatches. Therefore $\Pr[y\sub X]=\sum_{j\le t}\binom nj(1-1/q)^j(1/q)^{n-j}=V_q(n,t)/q^n$.
+\end{proof}
+
+\begin{lemma}[Estimates]\label{lem:estimates}
+\begin{enumerate}
+\item[(a)] For $N\ge1$ and $0\le k\le N$: $\ 2^{Nh_2(k/N)}/(N+1)\le\binom Nk\le2^{Nh_2(k/N)}$.
+\item[(b)] For $n\ge1$ and $0\le t\le(1-1/q)n$: $\ V_q(n,t)\le q^{nH_q(t/n)}$.
+\item[(c)] For fixed $\delta\in(0,1)$ and $t=\lfloor\delta n\rfloor$: $\ \log_q\bigl((q-1)^t\binom{n-1}{t}\bigr)=nH_q(\delta)+O(\log n)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Put $p=k/N$. Then $p^k(1-p)^{N-k}=2^{-Nh_2(p)}$, and $\binom Nkp^k(1-p)^{N-k}$ is a term of $(p+(1-p))^N=1$; it is at most $1$, and it is the largest of the $N+1$ terms (the mode of a binomial distribution with mean $Np=k$), hence at least $1/(N+1)$.
+(b) Put $p=t/n\le1-1/q$, so that $p/(q-1)\le1-p$. Then
+$1\ge\sum_{j\le t}\binom nj p^j(1-p)^{n-j}=\sum_{j\le t}\binom nj(q-1)^j\bigl(\tfrac{p}{q-1}\bigr)^j(1-p)^{n-j}\ge V_q(n,t)\bigl(\tfrac{p}{q-1}\bigr)^t(1-p)^{n-t}=V_q(n,t)\,q^{-nH_q(p)}$.
+(c) Put $N=n-1$. Since $|t-\delta N|\le1$, we have $|t/N-\delta|\le1/N$, and $h_2$ is Lipschitz on a neighbourhood of $\delta$; so $Nh_2(t/N)=nh_2(\delta)+O(1)$, and $t\log_q(q-1)=\delta n\log_q(q-1)+O(1)$. Part (a) and $H_q(\delta)=\delta\log_q(q-1)+h_2(\delta)/\log_2q$ give the claim.
+\end{proof}
+
+% =====================================================================================================
+\section{Proof of Theorem~\ref{thm:dual} and Corollary~\ref{cor:local}}\label{sec:dual}
+
+Fix a word $x=x_1\cdots x_n$. Since the argument never uses the alphabet size, the alphabet $\Sigma$ is arbitrary throughout this section; we write $S:=\{\varnothing\}\cup\Sigma$ for the set of \emph{states}, where $\varnothing\notin\Sigma$, and we may restrict $\Sigma$ to the finitely many symbols occurring in $x$ when forming the transfer matrices below. (Section~\ref{sec:ai} records the AI tools used in discovering and checking this proof.)
+
+The proof of Theorem~\ref{thm:dual} proceeds in four steps:
+\begin{enumerate}
+\item \emph{Forced-keep deletion chain} (Section~3.1). We define a Markov deletion process $P_z$ on $x$ whose admissible patterns biject with all subsequences $y\sub x$, weighting each $y$ by $z^{n-|y|}\mbox{$(1-z)^{r(y)}$}$.
+\item \emph{Beta-integral representation} (Section~3.2). Integrating $z^{t-1}(1-z)^{r(y)-1}$ over $[0,1]$ converts the run counts into the reciprocal binomial weights of $F_t(x)$, writing $F_t(x)-1=\int_0^1 Q_t(z)\,dz$ with $z(1-z)Q_t(z)=M_t(z):=t\,P_z(T=t)-z(1-z)\frac{d}{dz}P_z(T\ge t)$.
+\item \emph{Derivation on transfer matrices} (Section~3.3). Encoding the deletion-count law as a transfer-matrix product $G_x\in\Q[z][[u]]$, we identify $M_t(z)=[u^t]\mathcal D(G_x)$ for a formal derivation $\mathcal D$ and expand $\mathcal D(G_x)$ via the Leibniz rule into elementary series $H_{s,a}(v)$.
+\item \emph{Positive recurrences and support} (Sections~3.4--3.5). Four recurrences (R1)--(R4) place every $H_{s,a}(v)$, and hence $M_t(z)$, in the cone of nonnegative combinations of Bernstein monomials $z^a(1-z)^b$, yielding $F_t(x)\ge1$; tracking deletion supports in this cone characterizes equality.
+\end{enumerate}
+Extracting the leading $z^{t+1}$-coefficient of $M_t(z)\ge0$ then yields Corollary~\ref{cor:local} (Section~3.6).
+
+\subsection{A deletion chain with forced keeps}
+
+A \emph{pattern} is a sequence $\pi\in\{\mathsf K,\mathsf D\}^n$ (keep or delete). It determines states $s_0=\varnothing$ and $s_i=x_i$ if $\pi_i=\mathsf K$, $s_i=s_{i-1}$ if $\pi_i=\mathsf D$; so $s_i$ is the last kept symbol. The output $Y(\pi)$ is the subsequence of kept symbols. For $z\in[0,1]$ let
+\[
+  P_z(\pi):=\prod_{i=1}^n\rho_i,\qquad
+  \rho_i=\begin{cases}
+  1 & \text{if } x_i=s_{i-1},\ \pi_i=\mathsf K,\\
+  0 & \text{if } x_i=s_{i-1},\ \pi_i=\mathsf D,\\
+  1-z & \text{if } x_i\ne s_{i-1},\ \pi_i=\mathsf K,\\
+  z & \text{if } x_i\ne s_{i-1},\ \pi_i=\mathsf D.
+  \end{cases}
+\]
+For each $i$ and each history $\pi_1\cdots\pi_{i-1}$ the two possible values of $\rho_i$ sum to $1$, so $P_z$ is a probability distribution on $\{\mathsf K,\mathsf D\}^n$. It is the law of the following process: read $x$ from left to right; a symbol equal to the last kept symbol is always kept (a \emph{forced keep}); any other symbol is kept with probability $1-z$ and deleted with probability $z$. A pattern is \emph{admissible} if it never deletes a symbol equal to the current state; non-admissible patterns have probability $0$. Let $Y$ be the random output and $T:=n-|Y|$ the number of deletions.
+
+\begin{lemma}[Unique admissible pattern]\label{lem:unique}
+Let $y\sub x$ and $k=|y|$. Define the \emph{rightmost embedding} $p_1<\dots<p_k$ of $y$ in $x$ to be the empty tuple if $k=0$, and otherwise set $p_k=\max\{i:x_i=y_k\}$ and $p_j=\max\{i<p_{j+1}:x_i=y_j\}$ for $j<k$.
+\begin{enumerate}
+\item[(a)] The pattern that keeps exactly the positions $p_1,\dots,p_k$ is admissible, and it is the only admissible pattern with output $y$.
+\item[(b)] Its probability is $z^{n-k}(1-z)^{r(y)}$.
+\end{enumerate}
+Consequently, with the convention $0^0=1$, for every $z\in[0,1]$:
+\begin{equation}\label{eq:law}
+  P_z(Y=y)=z^{\,n-|y|}(1-z)^{r(y)}\quad(y\sub x),\qquad
+  P_z(T=m)=\sum_{y\in D_m(x)}z^m(1-z)^{r(y)}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For $k=0$ the unique pattern deletes every letter from state $\varnothing$, with probability $z^n$. Suppose $k>0$. The rightmost embedding exists: if $e_1<\dots<e_k$ is any embedding of $y$, then by downward induction $p_k\ge e_k$ and, given $p_{j+1}\ge e_{j+1}>e_j$, the set $\{i<p_{j+1}:x_i=y_j\}$ contains $e_j$, so $p_j$ exists and $p_j\ge e_j$.
+
+\emph{Admissibility.} Let $i$ be a deleted position. If no position before $i$ is kept, the state is $\varnothing\ne x_i$. Otherwise let $p_j$ be the last kept position before $i$, so the state is $y_j$. If $j<k$ then $p_j<i<p_{j+1}$, and $x_i\ne y_j$ by the maximality in the definition of $p_j$. If $j=k$ then $i>p_k$, and $x_i\ne y_k$ by the definition of $p_k$. In both cases the deletion is allowed.
+
+\emph{Uniqueness.} Let $\pi$ be admissible with output $y$ and kept positions $i_1<\dots<i_k$, so $x_{i_j}=y_j$. Every position $i>i_k$ is deleted while the state is $y_k$, so admissibility forces $x_i\ne y_k$; hence $i_k=\max\{i:x_i=y_k\}=p_k$. If $i_{j+1}=p_{j+1}$, every position strictly between $i_j$ and $i_{j+1}$ is deleted while the state is $y_j$, so it carries a symbol different from $y_j$; hence $i_j=\max\{i<p_{j+1}:x_i=y_j\}=p_j$. By downward induction $\pi$ is the rightmost-embedding pattern.
+
+(b) In an admissible pattern every deletion has factor $z$, since a deletion happens only when $x_i\ne s_{i-1}$; this gives $z^{n-k}$. A keep has factor $1$ when $x_i=s_{i-1}$ and $1-z$ otherwise. The second case occurs exactly when the kept symbol differs from the previously kept symbol or nothing has been kept yet, that is, at the first symbol of each run of $y$. This gives $(1-z)^{r(y)}$.
+
+Formula~\eqref{eq:law} follows because non-admissible patterns have probability zero.
+\end{proof}
+
+Within each run of $x$ the admissible pattern keeps a (possibly empty) suffix of the run. Taking total probability in~\eqref{eq:law} gives, for every word $x$, the polynomial identity
+\begin{equation}\label{eq:total}
+  \sum_{y\sub x}z^{|x|-|y|}(1-z)^{r(y)}=1,
+\end{equation}
+since both sides agree for all $z\in[0,1]$.
+
+\subsection{A Beta-integral representation}
+
+\begin{lemma}\label{lem:beta}
+For all integers $t\ge1$ define
+\[
+  M_t(z)\ :=\ t\,P_z(T=t)\ -\ z(1-z)\,\frac{d}{dz}P_z(T\ge t).
+\]
+If $t<n$, then $M_t(z)=z(1-z)\,Q_t(z)$ for a polynomial $Q_t$, and $F_t(x)-1=\int_0^1Q_t(z)\,dz$.
+\end{lemma}
+
+\begin{proof}
+By~\eqref{eq:law}, $P_z(T\ge t)=\sum_{m\ge t}\sum_{y\in D_m(x)}z^m(1-z)^{r(y)}$ is a polynomial. Since $t<n$, every $y\in D_t(x)$ is nonempty, so $r(y)\ge1$ and
+\[
+  t\,P_z(T=t)=z(1-z)\sum_{y\in D_t(x)}t\,z^{t-1}(1-z)^{r(y)-1}.
+\]
+Hence $Q_t(z)=\sum_{y\in D_t(x)}tz^{t-1}(1-z)^{r(y)-1}-\frac{d}{dz}P_z(T\ge t)$ is a polynomial. For integers $t,r\ge1$ the Beta integral gives
+\[
+  \int_0^1t\,z^{t-1}(1-z)^{r-1}dz=t\,\frac{(t-1)!\,(r-1)!}{(t+r-1)!}=\binom{r+t-1}{t}^{-1},
+\]
+so the first part of $Q_t$ integrates to $F_t(x)$. For the second part, $\int_0^1\frac{d}{dz}P_z(T\ge t)\,dz=P_1(T\ge t)-P_0(T\ge t)$. At $z=0$,~\eqref{eq:law} gives $P_0(Y=y)=[y=x]$, so $T=0<t$ almost surely and $P_0(T\ge t)=0$. At $z=1$ it gives $P_1(Y=y)=[r(y)=0]=[y=\varepsilon]$, so $T=n\ge t$ and $P_1(T\ge t)=1$. Hence $\int_0^1Q_t=F_t(x)-1$.
+\end{proof}
+
+All integrands here are polynomials, so the integrals are proper and there is no boundary issue at $z=0$ or $z=1$. By Lemma~\ref{lem:beta}, Theorem~\ref{thm:dual} reduces to the statement that $M_t\ge0$ on $[0,1]$, with $M_t\equiv0$ exactly in the equality case.
+
+\subsection{A derivation acting on transfer matrices}
+
+Let $R:=\Q[z][[u]]$ be the ring of formal power series in $u$ with coefficients in $\Q[z]$, and write $[u^m]f\in\Q[z]$ for the coefficient of $u^m$. The variable $u$ marks deletions. Put
+\[
+  G_x:=\sum_{m=0}^nP_z(T=m)\,u^m\in R,\qquad
+  \mathcal D:=u\,\partial_u+\frac{u}{1-u}\,z(1-z)\,\partial_z,
+\]
+where $\frac1{1-u}=\sum_{k\ge0}u^k$. Both $u\partial_u$ and $c\,\partial_z$ (for any $c\in R$) are derivations of $R$, so $\mathcal D$ is a derivation. Applied entrywise to matrices over $R$ it satisfies $\mathcal D(XY)=\mathcal D(X)Y+X\mathcal D(Y)$ and annihilates constant matrices.
+
+\begin{lemma}\label{lem:DG}
+$[u^t]\,\mathcal D(G_x)=M_t(z)$ for every $t\ge1$.
+\end{lemma}
+\begin{proof}
+$[u^t]\,u\partial_uG_x=t\,P_z(T=t)$, and
+$[u^t]\frac{u}{1-u}z(1-z)\partial_zG_x=z(1-z)\sum_{m=0}^{t-1}\partial_zP_z(T=m)=z(1-z)\,\partial_zP_z(T\le t-1)=-z(1-z)\,\partial_zP_z(T\ge t)$.
+\end{proof}
+
+\paragraph{Transfer matrices.} For $a\in\Sigma$ let $A(a)\in R^{S\times S}$ have entries $A(a)_{a,a}=1$; $A(a)_{s,a}=1-z$ and $A(a)_{s,s}=zu$ for every $s\in S\setminus\{a\}$; and $0$ otherwise. Each nonzero entry is one admissible transition (a forced keep, a free keep, or a deletion marked by $u$). Let $e_\varnothing$ be the unit row vector of the state $\varnothing$ and $\one$ the all-ones column vector. For a word $v=v_1\cdots v_k$ put $g(v):=A(v_1)\cdots A(v_k)\one$ (so $g(\varepsilon)=\one$) and $\alpha^{(i)}:=e_\varnothing A(x_1)\cdots A(x_i)$. Expanding the products, $G_x=e_\varnothing A(x_1)\cdots A(x_n)\one$; the entry $g_s(v)$ is the generating function, in $u$ and $z$, of the admissible patterns on $v$ started in state $s$, and $\alpha^{(i)}_s$ is that of the admissible patterns on $x_1\cdots x_i$ started in $\varnothing$ and ending in state $s$. In particular
+\begin{equation}\label{eq:grec}
+  g_c(cw)=g_c(w),\qquad g_s(cw)=(1-z)\,g_c(w)+zu\,g_s(w)\quad(s\in S\setminus\{c\}).
+\end{equation}
+By the Leibniz rule,
+\begin{equation}\label{eq:leibniz0}
+  \mathcal D(G_x)=\sum_{i=1}^n\alpha^{(i-1)}\,\mathcal D\bigl(A(x_i)\bigr)\,g(x_{i+1}\cdots x_n).
+\end{equation}
+
+\begin{lemma}\label{lem:H}
+For $a\in\Sigma$, a word $v$ and $s\in S$: $\bigl(\mathcal D(A(a))g(v)\bigr)_a=0$, and for $s\ne a$,
+\[
+  \bigl(\mathcal D(A(a))g(v)\bigr)_s=zu\,H_{s,a}(v),\qquad
+  H_{s,a}(v):=\frac{1-z}{1-u}\bigl(g_s(v)-g_a(v)\bigr)+z\,g_s(v)\ \in R.
+\]
+\end{lemma}
+\begin{proof}
+Row $a$ of $A(a)$ is constant. For $s\ne a$, row $s$ has the entries $1-z$ (column $a$) and $zu$ (column $s$). We have $\mathcal D(1-z)=-\frac{u}{1-u}z(1-z)$ and $\mathcal D(zu)=zu+\frac{u^2}{1-u}z(1-z)$. Therefore
+\[
+  \bigl(\mathcal D(A(a))g\bigr)_s=-\frac{uz(1-z)}{1-u}g_a+\Bigl(zu+\frac{u^2z(1-z)}{1-u}\Bigr)g_s
+  =zu\Bigl[-\frac{1-z}{1-u}g_a+\Bigl(z+\frac{1-z}{1-u}\Bigr)g_s\Bigr],
+\]
+using $1+\frac{u(1-z)}{1-u}=\frac{1-uz}{1-u}=z+\frac{1-z}{1-u}$.
+\end{proof}
+
+Combining~\eqref{eq:leibniz0} with Lemma~\ref{lem:H},
+\begin{equation}\label{eq:leibniz}
+  \mathcal D(G_x)=\sum_{i=1}^n\ \sum_{s\in S\setminus\{x_i\}}\alpha^{(i-1)}_s\cdot zu\cdot H_{s,x_i}(x_{i+1}\cdots x_n).
+\end{equation}
+
+\subsection{Four recurrences and positivity}
+
+Let $\cP_0\subset\Q[z]$ be the set of finite sums $\sum c_{a,b}\,z^a(1-z)^b$ with coefficients $c_{a,b}\in\N$, and let $\cP\subset R$ be the set of $f\in R$ with $[u^m]f\in\cP_0$ for every $m$. Both sets contain $0,1,z,1-z$ (and $\cP$ contains $u$) and are closed under addition and multiplication; for $\cP$ this holds because $[u^m](fg)=\sum_{j\le m}[u^j]f\,[u^{m-j}]g$ is a finite sum. To put such a sum in Bernstein form at any common degree $d\ge a+b$ for all its terms, multiply each term by $(z+(1-z))^{d-a-b}$. Every element of $\cP_0$ is nonnegative on $[0,1]$, and every \emph{nonzero} element of $\cP_0$ is strictly positive on $(0,1)$, since each $z^a(1-z)^b$ is. Write $f\succeq g$ if $f-g\in\cP$. The entries of every $A(a)$ lie in $\cP$, hence so do all $\alpha^{(i)}_s$ and $g_s(v)$.
+
+\begin{lemma}[Recurrences]\label{lem:rec}
+Let $a\in\Sigma$, $s\in S\setminus\{a\}$ and let $w$ be a word. Write $H=H_{s,a}(w)$ and $g_\bullet=g_\bullet(w)$. Then
+\begin{enumerate}
+\item[(R1)] $H_{s,a}(\varepsilon)=z$;
+\item[(R2)] $H_{s,a}(aw)=zu\,H$;
+\item[(R3)] if $s\ne\varnothing$: $H_{s,a}(sw)=z\,H+z(1-z)\,(g_a+g_s)$;
+\item[(R4)] if $c\in\Sigma\setminus\{a,s\}$: $H_{s,a}(cw)=zu\,H+z(1-z)\,g_c$.
+\end{enumerate}
+Every nonempty word falls under exactly one of (R2)--(R4), according to its first letter; when $s=\varnothing$, every first letter $c\ne a$ is covered by (R4).
+\end{lemma}
+
+\begin{proof}
+We substitute~\eqref{eq:grec} into the definition of $H$.
+(R1): $g(\varepsilon)=\one$, so $g_s-g_a=0$ and $H_{s,a}(\varepsilon)=z$.
+(R2): $g_s(aw)=(1-z)g_a+zug_s$ and $g_a(aw)=g_a$, so $g_s(aw)-g_a(aw)=z(ug_s-g_a)$ and
+\[
+  H_{s,a}(aw)=z\Bigl[\frac{(1-z)(ug_s-g_a)}{1-u}+(1-z)g_a+zug_s\Bigr]
+  =z\Bigl[\frac{(1-z)\,u\,(g_s-g_a)}{1-u}+zug_s\Bigr]=zu\,H,
+\]
+because $(ug_s-g_a)+(1-u)g_a=u(g_s-g_a)$.
+(R3): $g_s(sw)=g_s$ and $g_a(sw)=(1-z)g_s+zug_a$, so $g_s(sw)-g_a(sw)=z(g_s-ug_a)$ and
+\[
+  H_{s,a}(sw)-zH=\frac{z(1-z)}{1-u}\bigl[(g_s-ug_a)-(g_s-g_a)\bigr]+zg_s-z^2g_s=z(1-z)g_a+z(1-z)g_s.
+\]
+(R4): $g_s(cw)=(1-z)g_c+zug_s$ and $g_a(cw)=(1-z)g_c+zug_a$, so $g_s(cw)-g_a(cw)=zu(g_s-g_a)$ and
+$H_{s,a}(cw)=\frac{zu(1-z)}{1-u}(g_s-g_a)+z(1-z)g_c+z^2ug_s=zuH+z(1-z)g_c$.
+\end{proof}
+
+\begin{proposition}\label{prop:pos}
+$H_{s,a}(v)\in\cP$ for all $a$, $s\ne a$ and $v$. Consequently $\mathcal D(G_x)\in\cP$, and $M_t\in\cP_0$ is nonnegative on $[0,1]$ for every $t\ge1$.
+\end{proposition}
+\begin{proof}
+Induction on $|v|$ using Lemma~\ref{lem:rec}: each right-hand side is a sum of products of elements of $\cP$. Then~\eqref{eq:leibniz} expresses $\mathcal D(G_x)$ as a sum of products of elements of $\cP$, and $M_t=[u^t]\mathcal D(G_x)$ by Lemma~\ref{lem:DG}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:dual}, inequality]
+By Proposition~\ref{prop:pos}, $Q_t=M_t/(z(1-z))\ge0$ on $(0,1)$, so $F_t(x)-1=\int_0^1Q_t\ge0$ by Lemma~\ref{lem:beta}.
+\end{proof}
+
+The specific choice of $M_t$, equivalently of the derivation $\mathcal D$, matters: many other Beta-integral representations of $F_t(x)-1$ have integrands that change sign on $(0,1)$. What makes $\mathcal D$ work is that its action on a single transfer matrix produces the polynomials $H_{s,a}$, which satisfy the positive recurrences (R1)--(R4).
+
+\subsection{The equality case}
+
+For $f\in\cP$ let $\supp f:=\{m\ge0:[u^m]f\ne0\}$.
+
+\begin{lemma}[Support calculus]\label{lem:supp}
+For $f,g\in\cP$: $\supp(f+g)=\supp f\cup\supp g$ and $\supp(fg)=\supp f+\supp g$ (sumset). If $f\succeq g$ then $\supp f\supseteq\supp g$. Moreover, $\supp g_s(v)$ is the set of numbers of deletions of admissible patterns on $v$ started in $s$ (so $0\in\supp g_s(v)$), and $\supp\alpha^{(i)}_s$ is the set of numbers of deletions of admissible patterns on $x_1\cdots x_i$ that start in $\varnothing$ and end in $s$.
+\end{lemma}
+\begin{proof}
+A sum of elements of $\cP_0$ vanishes only if each summand does (evaluate at $z=1/2$), and a product of two nonzero elements of $\cP_0$ is nonzero (it is positive on $(0,1)$). Apply this to $[u^m](f+g)$ and to $[u^m](fg)=\sum_j[u^j]f\,[u^{m-j}]g$. If $f\succeq g$ then $f=g+(f-g)$ with $f-g\in\cP$. Finally, $g_s(v)$ and $\alpha^{(i)}_s$ are sums of monomials $z^a(1-z)^bu^m$ with coefficient $1$, one for each admissible pattern, where $m$ is its number of deletions.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:dual}, equality case]
+\emph{If every run of $x$ has length at least $t+1$.} Let $x$ have $k$ runs of lengths $\ell_1,\dots,\ell_k$. Deleting $t$ symbols removes $m_i$ symbols from run $i$, with $\sum m_i=t$; since $m_i\le t<\ell_i$, no run disappears, so the result has the same $k$ runs with lengths $\ell_i-m_i$. Distinct vectors $(m_1,\dots,m_k)$ give distinct words, and every vector of nonnegative integers with sum $t$ occurs. Hence $|D_t(x)|=\binom{k+t-1}{t}$ and $r(y)=k$ for every $y\in D_t(x)$, so $F_t(x)=1$.
+
+\emph{Conversely}, suppose that run number $p$ of $x$ has symbol $a$ and length $\ell\le t$. Let $P$ be the number of letters before this run and $w'$ the word after it; put $k=|w'|$, so $n=P+\ell+k$, and $w'$ is empty or starts with a letter different from $a$. The terms of~\eqref{eq:leibniz} with $i=P+1$ are, by (R2) applied $\ell-1$ times,
+\[
+  T_s:=\alpha^{(P)}_s\cdot zu\cdot H_{s,a}(a^{\ell-1}w')=\alpha^{(P)}_s\,(zu)^{\ell}\,H_{s,a}(w'),\qquad s\in S\setminus\{a\}.
+\]
+We use four claims.
+
+\emph{Claim A.} If $P\ge1$ and $b$ is the symbol of run $p-1$, then $[0,P-1]\subseteq\supp\alpha^{(P)}_b$.
+Let $P'$ be the number of letters in runs $1,\dots,p-2$, so that $P=P'+\ell_{p-1}$. For $d\le P'$, pick any $y'\in D_d(x_1\cdots x_{P'})$, take its admissible pattern (Lemma~\ref{lem:unique}) and then keep all of run $p-1$; keeping is always admissible, so this is an admissible pattern with $d$ deletions ending in state $b$. For $P'<d\le P-1$, delete all of $x_1\cdots x_{P'}$ (admissible, since the state stays $\varnothing$), delete the first $d-P'$ letters of run $p-1$ (still in state $\varnothing$), and keep the remaining $\ell_{p-1}-(d-P')\ge1$ letters; this ends in state $b$. Apply Lemma~\ref{lem:supp}.
+
+\emph{Claim B.} $P\in\supp\alpha^{(P)}_\varnothing$: deleting all of $x_1\cdots x_P$ is admissible.
+
+\emph{Claim C.} If $P\ge1$, then $0\in\supp H_{b,a}(w')$. If $w'=\varepsilon$, $H_{b,a}(\varepsilon)=z$. Otherwise $w'=cw''$ with $c\ne a$; by (R3) if $c=b$ and by (R4) if $c\ne b$, $H_{b,a}(w')\succeq z(1-z)g_c(w'')$, and $0\in\supp g_c(w'')$.
+
+\emph{Claim D.} $[0,k]\subseteq\supp H_{\varnothing,a}(w')$. With $s=\varnothing$, (R2) and (R4) give $H_{\varnothing,a}(cw)\succeq zu\,H_{\varnothing,a}(w)$ for every letter $c$, and $H_{\varnothing,a}(cw)\succeq z(1-z)\,g_c(w)$ for $c\ne a$. Applying the first relation $k$ times gives $H_{\varnothing,a}(w')\succeq(zu)^kz$, so $k\in\supp H_{\varnothing,a}(w')$. For $0\le j<k$, let $j'$ be the largest index in $[0,j]$ with $w'_{j'+1}\ne a$; it exists because $w'_1\ne a$. Then
+\[
+  H_{\varnothing,a}(w')\succeq(zu)^{j'}H_{\varnothing,a}(w'_{j'+1}\cdots w'_k)\succeq(zu)^{j'}z(1-z)\,g_c(w'_{j'+2}\cdots w'_k),\qquad c:=w'_{j'+1}\ne a.
+\]
+By maximality of $j'$, the letters $w'_{j'+2},\dots,w'_{j+1}$ (which exist since $j+1\le k$) all equal $a$. Started in state $c\ne a$, the pattern that deletes these $j-j'$ letters and keeps everything else is admissible, so $j-j'\in\supp g_c(w'_{j'+2}\cdots w'_k)$ and $j\in\supp H_{\varnothing,a}(w')$.
+
+By Lemma~\ref{lem:supp}, Claims A and C give $\supp T_b\supseteq[\ell,P+\ell-1]$ when $P\ge1$, and Claims B and D give $\supp T_\varnothing\supseteq[P+\ell,n]$. Since $\mathcal D(G_x)\succeq T_s$ for each $s$, we get $[\ell,n]\subseteq\supp\mathcal D(G_x)$. As $\ell\le t<n$, $t\in\supp\mathcal D(G_x)$, that is, $M_t=[u^t]\mathcal D(G_x)$ is a nonzero element of $\cP_0$. Hence $M_t>0$ on $(0,1)$, so $Q_t>0$ there and $F_t(x)-1=\int_0^1Q_t>0$.
+\end{proof}
+
+\subsection{Corollary~\ref{cor:local} and Levenshtein's bound}
+
+\begin{proof}[Proof of Corollary~\ref{cor:local}]
+If $t\ge|x|$ then $D_{t+1}(x)=\emptyset$ and there is nothing to prove. If $t=0$ the claim reads $|D_1(x)|\le r(x)$: deleting one symbol from a run gives the same word whichever symbol of the run is deleted. Let $1\le t<|x|=n$ and write $R_t:=\sum_{y\in D_t(x)}r(y)$. By~\eqref{eq:law}, as $z\to0$,
+\begin{align*}
+  P_z(T=t)&=z^t|D_t(x)|-z^{t+1}R_t+O(z^{t+2}),\\
+  P_z(T\ge t)&=z^t|D_t(x)|+z^{t+1}\bigl(|D_{t+1}(x)|-R_t\bigr)+O(z^{t+2}).
+\end{align*}
+(If $\varepsilon\in D_{t+1}(x)$, i.e.\ $t+1=n$, its term is $z^{t+1}$, consistent with the second line.) Substituting into the definition of $M_t$, the coefficients of $z^m$ for $m\le t$ cancel and
+\[
+  M_t(z)=z^{t+1}\Bigl[\sum_{y\in D_t(x)}\bigl(r(y)+t\bigr)-(t+1)\,|D_{t+1}(x)|\Bigr]+O(z^{t+2}).
+\]
+Since $M_t\ge0$ on $[0,1]$ (Proposition~\ref{prop:pos}), dividing by $z^{t+1}$ and letting $z\downarrow0$ shows that the bracketed coefficient is nonnegative.
+\end{proof}
+
+\begin{corollary}[{Levenshtein~\cite[Eq.~(1)]{Lev66}; $q$-ary form~\cite[Eq.~(21)]{KK13}}]\label{cor:lev}
+For every nonempty word $x$ and $t\ge0$, $|D_t(x)|\le\binom{r(x)+t-1}{t}$. For $x=\varepsilon$, $|D_t(x)|=\one_{\{t=0\}}$.
+\end{corollary}
+\begin{proof}
+The empty-word formula follows from the definition. For $r(x)\ge1$ use induction on $t$. The case $t=0$ is $1\le1$. Using Corollary~\ref{cor:local}, $r(y)\le r(x)$ for $y\in D_t(x)$, and $\binom{r+t-1}{t}(r+t)=(t+1)\binom{r+t}{t+1}$:
+$(t+1)|D_{t+1}(x)|\le(r(x)+t)|D_t(x)|\le(t+1)\binom{r(x)+t}{t+1}$.
+\end{proof}
+
+% =====================================================================================================
+\section{Finite-length bound, capacity and strong converse}\label{sec:capacity}
+
+\subsection{Proof of Theorem~\ref{thm:list}}
+
+\begin{lemma}[Closed form]\label{lem:closed}
+For $q\ge2$ and $1\le t<n$,
+\[
+  W_{q,t}(n):=\sum_{y\in[q]^{n-t}}\binom{r(y)+t-1}{t}^{-1}=\Bq .
+\]
+\end{lemma}
+\begin{proof}
+Put $m=n-t\ge1$. By Lemma~\ref{lem:runs}, $W_{q,t}(n)=\sum_{r=1}^mq(q-1)^{r-1}\binom{m-1}{r-1}\binom{r+t-1}{t}^{-1}$. Expanding factorials,
+\[
+  \binom{m-1}{r-1}\binom{n-1}{t}=\frac{(n-1)!}{(r-1)!\,(m-r)!\,t!}=\binom{n-1}{r+t-1}\binom{r+t-1}{t},
+\]
+so $\binom{m-1}{r-1}\big/\binom{r+t-1}{t}=\binom{n-1}{r+t-1}\big/\binom{n-1}{t}$. With $j=r+t-1$,
+\[
+  W_{q,t}(n)=\frac{q}{(q-1)^t\binom{n-1}{t}}\sum_{j=t}^{n-1}(q-1)^j\binom{n-1}{j},
+\]
+which is~\eqref{eq:B}; the two forms agree because $q\sum_{j=0}^{n-1}(q-1)^j\binom{n-1}{j}=q\cdot q^{n-1}=q^n$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:list}]
+Let $w(y)=\binom{r(y)+t-1}{t}^{-1}>0$ for $y\in[q]^{n-t}$ (each such $y$ is nonempty) and let $\mu(y):=|\{x\in C:y\sub x\}|\le L$. By Theorem~\ref{thm:dual},
+\[
+  |C|\le\sum_{x\in C}F_t(x)=\sum_{x\in C}\sum_{y\in D_t(x)}w(y)=\sum_{y\in[q]^{n-t}}\mu(y)\,w(y)\le L\sum_{y\in[q]^{n-t}}w(y)=L\cdot W_{q,t}(n),
+\]
+and $W_{q,t}(n)=\Bq$ by Lemma~\ref{lem:closed}. Multiplying by the positive integer $(q-1)^t\binom{n-1}{t}$ gives the integer form.
+\end{proof}
+
+\begin{remark}[Tightness]\label{rem:tight}
+(i) For $(q,n,t,L)=(2,6,4,2)$ we get $B_{2,4}(6)=(64-52)/5=12/5$, so $|C|\le\lfloor24/5\rfloor=4$. The code $\{000000,111111,000001,111110\}$ is $(4,2)$-list-decodable: the words $00,01,10,11$ are subsequences of $2,1,1,2$ codewords, respectively. So the integer bound is attained (formalized as \lean{RedTeam.witness_ok} and \lean{RedTeam.witness_optimal}). This code is not $(4,1)$-list-decodable.
+(ii) For $t=n-1$, $B_{q,n-1}(n)=q$; the $q$ constant words form an $(n-1,1)$-list-decodable code of size $q$.
+(iii) For $L\ge2$ the real equality $|C|=L\,\Bq$ is impossible. Equality would force $F_t(x)=1$ for every $x\in C$ and $\mu(y)=L$ for every $y$ (all weights are positive). Take $y=a^{n-t}$: since $\mu(y)=L\ge2$, some codeword $x\ne a^n$ contains $a^{n-t}$, so $x$ has at least two runs. By the equality case of Theorem~\ref{thm:dual}, all runs of $x$ have length at least $t+1$, so every word in $D_t(x)$ has $r(x)\ge2$ runs; but $a^{n-t}\in D_t(x)$ has one run.
+\end{remark}
+
+\begin{remark}[Relation to Kulkarni--Kiyavash]\label{rem:kk}
+For $L=1$, Theorem~\ref{thm:list} reads $|C|\le\Bq$. Suppose $2t\le n$, so every denominator below is positive. Kulkarni and Kiyavash proved $|C|\le K_{q,t}(n)=\sum_y|D_t(y)|^{-1}$~\cite[Thm.~4.1]{KK13}, and by Corollary~\ref{cor:lev} $w(y)\le|D_t(y)|^{-1}$ termwise, so $\Bq=W_{q,t}(n)\le K_{q,t}(n)$, as in~\cite[Lemma~4.2]{KK13} for $n>2t$ and by the same termwise argument for $n=2t$. In linear-programming terms, $K_{q,t}(n)$ comes from one feasible dual solution of the fractional packing LP of~\cite[\S4]{KK13}, and Theorem~\ref{thm:dual} shows that $w$ is another one, of smaller cost. The inequality $w\le|D_t(\cdot)|^{-1}$ is strict, for example at $y=ab^{n-t-1}$, whenever $t\ge2$ and $n-t\ge2$; for $t=1$ the two bounds coincide.
+\end{remark}
+
+\subsection{Asymptotics of \texorpdfstring{$\Bq$}{the finite-length bound}}
+
+\begin{proposition}\label{prop:asym}
+Fix $q\ge2$ and $\delta\in(0,1)$, and let $t=\lfloor\delta n\rfloor$. As $n\to\infty$:
+\begin{enumerate}
+\item[(i)] if $0<\delta<1-1/q$: $\ \log_q\Bq=n\bigl(1-H_q(\delta)\bigr)+O(\log n)$; more precisely, for all large $n$,
+\[
+  \frac{1}{n}\cdot\frac{q^n}{(q-1)^t\binom{n-1}{t}}\ \le\ \Bq\ \le\ \frac{q^n}{(q-1)^t\binom{n-1}{t}};
+\]
+\item[(ii)] if $\delta=1-1/q$: $\ \Bq=\Theta(\sqrt n)$; in fact $\Bq\sim\sqrt{\pi(q-1)n/2}$;
+\item[(iii)] if $1-1/q<\delta<1$: $\ \Bq\to\dfrac{q\delta}{q\delta-(q-1)}$, so $\Bq=O(1)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Put $N=n-1$, $p=1-1/q$ and $a_j=(q-1)^j\binom Nj=q^N\Pr[S=j]$ for $S\sim\Ber(N,p)$. By~\eqref{eq:B}, $\Bq=q\sum_{j\ge t}a_j/a_t=q\Pr[S\ge t]/\Pr[S=t]$.
+
+(i) The upper bound $\Bq\le q^n/a_t$ is immediate. The mode $j^*$ of $S$ satisfies $j^*\ge t$ for large $n$ (because $j^*/N\to p>\delta$), and $a_{j^*}\ge q^N/(N+1)$; hence $\Bq\ge q\,a_{j^*}/a_t\ge q^{n}/(n\,a_t)$. Lemma~\ref{lem:estimates}(c) gives $\log_qa_t=nH_q(\delta)+O(\log n)$.
+
+(ii) Here $|t-pN|\le1$. By the central limit theorem $\Pr[S\ge t]\to1/2$, and by the de Moivre--Laplace local limit theorem $\Pr[S=t]\sim(2\pi Np(1-p))^{-1/2}$. Hence $\Bq\sim\frac q2\sqrt{2\pi Np(1-p)}=\sqrt{\pi(q-1)N/2}$.
+
+(iii) For $j\ge t$ the ratio $a_{j+1}/a_j=(q-1)(N-j)/(j+1)$ is at most $\rho_n:=(q-1)(N-t)/(t+1)\to\rho:=(q-1)(1-\delta)/\delta$, and $\rho<1$ because $\delta>1-1/q$. Hence $q\le\Bq\le q/(1-\rho_n)$ for large $n$. For each fixed $k$, $a_{t+k}/a_t\to\rho^k$, and the terms are dominated by $\rho'^k$ for any $\rho'\in(\rho,1)$ once $n$ is large; by dominated convergence $\Bq\to q/(1-\rho)=q\delta/(q\delta-(q-1))$.
+\end{proof}
+
+\begin{remark}[Do not drop the subtracted sum past $1-1/q$]\label{rem:warning}
+For $\delta\le1-1/q$ the cruder bound $|C|\le L\,q^n/((q-1)^t\binom{n-1}{t})$ (formalized as \lean{list_decodable_binomial_bound}) has the same exponent as $\Bq$. For $1-1/q<\delta<1$ it does not: the subtracted sum $q\sum_{j<t}(q-1)^j\binom{n-1}{j}$ then contains almost all of $q^n$, and $q^n/((q-1)^t\binom{n-1}{t})=q^{n(1-H_q(\delta))+O(\log n)}$ grows exponentially because $H_q(\delta)<1$, although $\Bq=O(1)$. For example, for $q=2$, $\delta=0.75$, $n=1000$ the crude bound is about $8.9\cdot10^{58}$ while $B_{2,750}(1000)\approx2.99$. Using an untruncated entropy expression past the threshold would therefore suggest a spurious positive rate $1-H_q(\delta)$; the capacity there is $0$.
+\end{remark}
+
+The regime $\delta\ge1-1/q$ also has a one-line proof, which we include for completeness; it is the alphabet-reduction observation of~\cite[\S1.2.2]{HSS18}.
+
+\begin{lemma}\label{lem:pigeon}
+If $0\le t\le n$ and $n-t\le\lceil n/q\rceil$, then every $(t,L)$-list-decodable $C\subseteq[q]^n$ has $|C|\le qL$. This applies to $t=\lfloor\delta n\rfloor$ whenever $\delta\ge1-1/q$.
+\end{lemma}
+\begin{proof}
+Every $x\in[q]^n$ contains some symbol $a$ at least $\lceil n/q\rceil\ge n-t$ times, so $a^{n-t}\sub x$. Each of the $q$ words $a^{n-t}$ is a subsequence of at most $L$ codewords. If $\delta\ge1-1/q$ then $n-\lfloor\delta n\rfloor\le n-\lfloor(1-1/q)n\rfloor=\lceil n/q\rceil$.
+\end{proof}
+
+\subsection{Achievability}
+
+\begin{proposition}[{\cite[Thm.~1.6]{HSS18}; self-contained proof}]\label{prop:achieve}
+Let $q\ge2$, $0\le\delta<1-1/q$, $0<\eps\le1-H_q(\delta)$, $\ell=\lceil(1-\delta)/\eps\rceil$ and $n>1/\eps$. Then there is an $(\lfloor\delta n\rfloor,\ell)$-list-decodable code $C\subseteq[q]^n$ with $|C|=M:=\lfloor q^{(1-H_q(\delta)-\eps)n}\rfloor$.
+\end{proposition}
+\begin{proof}
+Let $t=\lfloor\delta n\rfloor$, $m=n-t$ and $V=V_q(n,t)$. Choose $M$ \emph{distinct} codewords $c_1,\dots,c_M$ uniformly at random without replacement from $[q]^n$ (possible since $M\le q^n$; with replacement, repeated codewords would occur with probability tending to one at any fixed rate above $1/2$). If $M\le\ell$, every choice works. Otherwise the code fails to be $(t,\ell)$-list-decodable only if some $y\in[q]^m$ and some set $I$ of $\ell+1$ indices satisfy $y\sub c_i$ for all $i\in I$. For fixed $y$ and $I$, by Lemma~\ref{lem:super} this has probability zero if $V<\ell+1$, and otherwise probability
+\[
+  \frac{V(V-1)\cdots(V-\ell)}{q^n(q^n-1)\cdots(q^n-\ell)}\le\Bigl(\frac V{q^n}\Bigr)^{\ell+1}.
+\]
+Since $t/n\le\delta\le1-1/q$ and $H_q$ is increasing on $[0,1-1/q]$, Lemma~\ref{lem:estimates}(b) gives $V\le q^{nH_q(\delta)}$, hence $MV/q^n\le q^{-\eps n}$. The union bound gives
+\[
+  \Pr[\text{failure}]\le q^m\binom{M}{\ell+1}\Bigl(\frac V{q^n}\Bigr)^{\ell+1}\le q^m\Bigl(\frac{MV}{q^n}\Bigr)^{\ell+1}\le q^{\,n(1-\delta)+1-\eps n(\ell+1)}\le q^{\,1-\eps n}<1,
+\]
+using $m<n(1-\delta)+1$ and $\eps(\ell+1)\ge1-\delta+\eps$. Hence some choice is $(t,\ell)$-list-decodable.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:capacity}}
+
+\begin{proof}
+(b) is Proposition~\ref{prop:achieve}, since $C^{(q)}(\delta)=1-H_q(\delta)$ for $\delta<1-1/q$.
+
+(a) Let $t=\lfloor\delta n\rfloor$ and let $C$ be $(t,L)$-list-decodable. We may assume $C\ne\emptyset$, so $L\ge1$ when $t\le n$.
+\begin{itemize}
+\item $\delta=0$: $t=0$ and $|C|\le q^n\le L\,q^n$, so $\kappa_n=0$ works.
+\item $0<\delta<1-1/q$: for the finitely many $n$ with $t=0$ use $|C|\le Lq^n$. Otherwise $1\le t<n$, and Theorem~\ref{thm:list} with Proposition~\ref{prop:asym}(i) gives $|C|\le L\,\Bq\le L\,q^{n}/((q-1)^t\binom{n-1}{t})=L\,q^{n(1-H_q(\delta))+O(\log n)}$ by Lemma~\ref{lem:estimates}(c).
+\item $1-1/q\le\delta<1$: Lemma~\ref{lem:pigeon} gives $|C|\le qL$, so $\kappa_n=1$ works. (Theorem~\ref{thm:list} with Proposition~\ref{prop:asym}(ii),(iii) gives the same exponent.)
+\item $\delta=1$: the only received word is $\varepsilon$, so $|C|\le L$.
+\end{itemize}
+If $|C|\ge q^{(C^{(q)}(\delta)+\eps)n}$, then $L\ge|C|\,q^{-C^{(q)}(\delta)n-\kappa_n}\ge q^{\eps n-\kappa_n}$.
+
+For the final statement: rate zero is achieved by a singleton at every deletion fraction. For $0\le R<C^{(q)}(\delta)$ choose $0<\eps<C^{(q)}(\delta)-R$ in (b). Then $\lfloor q^{(C^{(q)}(\delta)-\eps)n}\rfloor\ge q^{Rn}$ for all sufficiently large $n$, with constant list size. By (a), a rate $R=C^{(q)}(\delta)+\eps$ forces $L(n)\ge q^{(\eps-o(1))n}$ along every sequence of block lengths, which is not $q^{o(n)}$; so all three capacities are at most $C^{(q)}(\delta)$.
+\end{proof}
+
+% =====================================================================================================
+\section{Strict separation from the binary deletion channel}\label{sec:separation}
+
+Let $\BDC_\delta$ be the binary deletion channel that deletes each input bit independently with probability $\delta$, and $\BDCcap(\BDC_\delta)$ its Shannon capacity in bits per input bit. Con, Doron and Ribeiro proved $C^{(2)}_{\mathrm{del}}(\delta)\le\BDCcap(\BDC_\delta)$ for list sizes $2^{o(n)}$~\cite[Thm.~1.3]{CDR26}. Theorem~\ref{thm:separation} shows that this inequality is strict throughout $(0,1)$. We use two known lower bounds on $\BDCcap(\BDC_\delta)$.
+
+\begin{lemma}[{Diggavi--Grossglauser~\cite[Cor.~4.2, Eq.~(31)]{DG06}; see also~\cite{CR21}}]\label{lem:dg}
+For every $\delta\in(0,1)$, $p\in(0,1)$ and $\gamma>0$, writing $x=e^{-\gamma}$,
+\[
+  \BDCcap(\BDC_\delta)\ \ge\ \Phi(p,x):=\frac{1}{\ln2}\Bigl[-(1-\delta)\ln\bigl((1-\kappa)A+\kappa B\bigr)-\gamma\Bigr],
+\]
+where
+\[
+  A=\frac{(1-p)x}{1-px},\qquad B=\frac{(1-p)^2x^2}{1-px}+px,\qquad \kappa=1-\frac{1-p}{1+\delta(1-2p)}.
+\]
+\end{lemma}
+
+In the authors' preprint~\cite{DG06} the bound is stated in nats with retention probability $1-\delta$, and $\kappa$ is called $q(p)$; the factor $1/\ln2$ converts to bits. The parameter $p$ is the probability that the first-order Markov input repeats its previous symbol, so $p=1/2$ is the uniform i.i.d.\ input. All denominators are positive for $p,x\in(0,1)$ and $\delta<1$, and $0<\kappa<1$.
+
+\begin{lemma}[{Rubinstein--Con~\cite[Thm.~1.2]{RC23}}]\label{lem:rc}
+For every $\delta\in(0,1)$, $\BDCcap(\BDC_\delta)>0.1221\,(1-\delta)$.
+\end{lemma}
+
+\begin{proof}[Proof of Theorem~\ref{thm:separation}]
+\emph{Case $1/2\le\delta<1$.} By Theorem~\ref{thm:capacity} and Lemma~\ref{lem:rc}, $C^{(2)}_{\mathrm{del}}(\delta)=0<0.1221(1-\delta)<\BDCcap(\BDC_\delta)$.
+
+\emph{Case $0<\delta<1/2$.} Take $x=2\delta\in(0,1)$, i.e.\ $\gamma=-\ln(2\delta)>0$, which is admissible in Lemma~\ref{lem:dg}, and write $S:=(1-\kappa)A+\kappa B$. We show that $\Phi(p,2\delta)$ equals $1-h_2(\delta)$ at the uniform i.i.d.\ point $p=1/2$ and has strictly positive $p$-derivative there; biasing the first-order Markov input slightly toward longer runs ($p>1/2$) therefore separates $\BDCcap(\BDC_\delta)$ from $C^{(2)}_{\mathrm{del}}(\delta)$.
+
+\emph{Value at $p=1/2$.} Here $\kappa=1/2$, $A=\frac{x/2}{1-x/2}=\frac{x}{2-x}$ and $B=\frac{x^2/4}{1-x/2}+\frac x2=\frac{x^2+x(2-x)}{2(2-x)}=\frac{x}{2-x}$, so $A=B=S=\frac{x}{2-x}$. With $x=2\delta$, $S=\frac{\delta}{1-\delta}$ and
+\[
+  \Phi(\tfrac12,2\delta)=\frac{1}{\ln2}\Bigl[\ln(2\delta)-(1-\delta)\ln\frac{\delta}{1-\delta}\Bigr]
+  =\frac{\ln2+\delta\ln\delta+(1-\delta)\ln(1-\delta)}{\ln2}=1-h_2(\delta).
+\]
+(The choice $x=2\delta$ maximizes $\Phi(\tfrac12,\cdot)$, recovering the classical i.i.d.\ lower bound.)
+
+\emph{Derivative at $p=1/2$, with $x$ fixed.} Since $A=B$ at $p=1/2$ for every $x$, the term $\partial_p\kappa\cdot(B-A)$ in $\partial_pS$ vanishes there, leaving $\partial_pS=(1-\kappa)\partial_pA+\kappa\,\partial_pB=\frac12(\partial_pA+\partial_pB)$. Differentiating gives
+\[
+  \partial_pA=\frac{-x(1-px)+(1-p)x^2}{(1-px)^2}=\frac{x(x-1)}{(1-px)^2}\ \stackrel{p=1/2}{=}\ \frac{4x(x-1)}{(2-x)^2},
+\]
+\[
+  \partial_pB=\frac{(1-p)x^2\bigl[-2(1-px)+(1-p)x\bigr]}{(1-px)^2}+x\ \stackrel{p=1/2}{=}\ \frac{x^2(3x-4)}{(2-x)^2}+x=\frac{4x(x-1)^2}{(2-x)^2}.
+\]
+Hence $\partial_pS|_{p=1/2}=\frac{2x(x-1)[1+(x-1)]}{(2-x)^2}=-\frac{2x^2(1-x)}{(2-x)^2}$, and
+\[
+  \partial_p\Phi\big|_{p=1/2}=-\frac{1-\delta}{\ln2}\cdot\frac{\partial_pS}{S}
+  =\frac{1-\delta}{\ln2}\cdot\frac{2x^2(1-x)}{(2-x)^2}\cdot\frac{2-x}{x}=\frac{1-\delta}{\ln2}\cdot\frac{2x(1-x)}{2-x}.
+\]
+At $x=2\delta$ this simplifies to
+\[
+  \frac{1-\delta}{\ln2}\cdot\frac{4\delta(1-2\delta)}{2(1-\delta)}=\frac{2\delta(1-2\delta)}{\ln2}>0 .
+\]
+Because $p\mapsto\Phi(p,2\delta)$ is differentiable at $p=1/2$ with positive derivative, there exists $p^*\in(1/2,1)$ with $\Phi(p^*,2\delta)>\Phi(\tfrac12,2\delta)=1-h_2(\delta)$. By Lemma~\ref{lem:dg} and Theorem~\ref{thm:capacity},
+$\BDCcap(\BDC_\delta)\ge\Phi(p^*,2\delta)>1-h_2(\delta)=C^{(2)}_{\mathrm{del}}(\delta)$.
+\end{proof}
+
+Notice that the proof never requires optimizing over $(p,\gamma)$ in Lemma~\ref{lem:dg}, only exhibiting one admissible pair. At the endpoints the two capacities coincide ($1$ at $\delta=0$ and $0$ at $\delta=1$). Soysal~\cite{Soy26} recently proved $\BDCcap(\BDC_\delta)\le(1-\delta)/4$ for $\delta\ge13/20$, with a Lean formalization; upper bounds on $\BDCcap(\BDC_\delta)$ play no role here.
+
+% =====================================================================================================
+\section{Comparisons with prior bounds}\label{sec:compare}
+
+\subsection{The reciprocal Kulkarni--Kiyavash sum}\label{sec:kk}
+
+The bound $|C|\le K_{q,t}(n)=\sum_{y\in[q]^{n-t}}|D_t(y)|^{-1}$ of~\cite[Thm.~4.1]{KK13} is finite only when $2t\le n$: if $2t>n$, every $y$ has length $n-t<t$, so $D_t(y)=\emptyset$ and all denominators vanish. For instance, at $(q,n,t)=(3,5,3)$ all nine terms are $1/0$, while $B_{3,3}(5)=9/2$; the same happens along $n=5k$, $t=3k$. (The explicit corollary~\cite[Cor.~4.2]{KK13} assumes $n>2t$.) For a fixed positive deletion fraction up to $1/2$, the ratio grows exponentially.
+
+\begin{proposition}\label{prop:kk}
+Let $q\ge2$ and $1\le t$ with $2t\le n$ and $t\le(1-1/q)(n-1)$. Then
+\[
+  K_{q,t}(n)\ \ge\ \frac{q^n}{V_q(n-t,t)}\qquad\text{and}\qquad \frac{K_{q,t}(n)}{\Bq}\ \ge\ \frac1n\Bigl(\frac{n-1}{n-1-t}\Bigr)^{t-1}.
+\]
+Consequently, for fixed $\delta\in(0,1/2]$ and $t=\lfloor\delta n\rfloor$,
+\[
+  \liminf_{n\to\infty}\frac1n\log_q\frac{K_{q,t}(n)}{\Bq}\ \ge\ \delta\log_q\frac1{1-\delta}>0,
+\]
+and, if moreover $\delta/(1-\delta)\le1-1/q$,
+\[
+  \liminf_{n\to\infty}\frac1n\log_qK_{q,t}(n)\ \ge\ 1-(1-\delta)H_q\Bigl(\frac{\delta}{1-\delta}\Bigr).
+\]
+\end{proposition}
+
+\begin{proof}
+Let $m=n-t\ge t$, so every $D_t(y)$ with $y\in[q]^m$ is nonempty. Counting pairs $(y,u)$ with $u\in D_t(y)$ from the side of $u\in[q]^{m-t}$, Lemma~\ref{lem:super} gives $\sum_y|D_t(y)|=q^{m-t}V_q(m,t)$. By the Cauchy--Schwarz inequality, $q^{2m}=(\sum_y1)^2\le\sum_y|D_t(y)|\cdot\sum_y|D_t(y)|^{-1}$, so $K_{q,t}(n)\ge q^{2m}/(q^{m-t}V_q(m,t))=q^n/V_q(m,t)$.
+
+Put $N=n-1$ and $z=t/((q-1)(N-t))\in(0,1]$; then $1+(q-1)z=N/(N-t)$. For $j\le t$, $z^{j-t}\ge1$, so $V_q(m,t)\le z^{-t}(1+(q-1)z)^m$. In the expansion $(1+(q-1)z)^N=\sum_j\binom Nj((q-1)z)^j$ the ratio of consecutive terms is $\frac{N-j}{j+1}\cdot\frac{t}{N-t}$, which is larger than $1$ for $j=t-1$ and smaller than $1$ for $j=t$; so the term $j=t$ is the largest and $(q-1)^t\binom Ntz^t\ge(1+(q-1)z)^N/(N+1)$. Together with $\Bq\le q^n/((q-1)^t\binom Nt)$,
+\[
+  \frac{K_{q,t}(n)}{\Bq}\ge\frac{(q-1)^t\binom Nt}{V_q(m,t)}\ge\frac{(1+(q-1)z)^{N-m}}{N+1}=\frac1n\Bigl(\frac{N}{N-t}\Bigr)^{t-1}.
+\]
+For $\delta<1-1/q$, the finite ratio bound applies eventually, and its logarithm divided by $n$ gives the first exponent since $N/(N-t)\to1/(1-\delta)$. The remaining case is $q=2$, $\delta=1/2$. Here $m-t\in\{0,1\}$, hence $1\le |D_t(y)|\le2$ and $2^{m-1}\le K_{2,t}(n)\le2^m$. Proposition~\ref{prop:asym}(ii) gives $B_{2,t}(n)=\Theta(\sqrt n)$, so the ratio has exponent $1/2$, as claimed. For the second exponent apply Lemma~\ref{lem:estimates}(b) to $V_q(m,t)$ in the Cauchy--Schwarz bound; $t/m\le\delta/(1-\delta)$ and $t/m\to\delta/(1-\delta)$.
+\end{proof}
+
+The exponent gap in Proposition~\ref{prop:kk} is explicit: when $\delta/(1-\delta)\le1-1/q$,
+\[
+  \Bigl[1-(1-\delta)H_q\bigl(\tfrac{\delta}{1-\delta}\bigr)\Bigr]-\bigl[1-H_q(\delta)\bigr]
+  =(1-2\delta)\log_q(1-2\delta)-2(1-\delta)\log_q(1-\delta),
+\]
+which vanishes at $\delta=0$ and has derivative $2\log_q\frac{1-\delta}{1-2\delta}>0$. For example it equals $0.016$ for $(q,\delta)=(2,0.1)$ and $0.192$ for $(2,0.3)$. Table~\ref{tab:kk} gives exact values of $K_{q,t}(n)$, computed by enumerating $D_t(y)$ for all $y$.
+
+\begin{table}[t]
+\centering
+\caption{Exact values of the Kulkarni--Kiyavash sum $K_{q,t}(n)$, its Cauchy--Schwarz lower bound $q^n/V_q(n-t,t)$, and $\Bq$ (all rounded to three decimals).}\label{tab:kk}
+\begin{tabular}{rrrrrrr}
+\toprule
+$q$ & $n$ & $t$ & $K_{q,t}(n)$ & $q^n/V_q(n-t,t)$ & $\Bq$ & $K_{q,t}(n)/\Bq$\\
+\midrule
+2 & 10 & 2 & 36.774 & 27.676 & 27.889 & 1.319\\
+2 & 12 & 3 & 45.999 & 31.508 & 24.012 & 1.916\\
+2 & 14 & 4 & 63.301 & 42.446 & 21.857 & 2.896\\
+2 & 16 & 5 & 92.303 & 64.000 & 20.531 & 4.496\\
+2 & 18 & 6 & 141.412 & 104.440 & 19.662 & 7.192\\
+2 & 20 & 7 & 227.531 & 180.416 & 19.072 & 11.930\\
+3 & 8 & 2 & 108.957 & 89.877 & 77.571 & 1.405\\
+3 & 10 & 3 & 198.546 & 155.802 & 87.143 & 2.278\\
+3 & 12 & 4 & 400.953 & 313.165 & 99.764 & 4.019\\
+4 & 8 & 2 & 490.615 & 425.558 & 346.286 & 1.417\\
+4 & 10 & 3 & 1096.524 & 907.073 & 461.714 & 2.375\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[The KK linear program]\label{rem:lp}
+Let $\nu^*$ be the optimum of the fractional packing LP of~\cite[\S4]{KK13} (maximize $\sum_cx_c$ subject to $\sum_{c:\,y\in D_t(c)}x_c\le1$ for all $y$). The constant solution $x_c=1/V_q(n,t)$ is feasible by Lemma~\ref{lem:super}, and $w$ is a dual solution of cost $\Bq$ by Theorem~\ref{thm:dual}; so $q^n/V_q(n,t)\le\nu^*\le\Bq$, and both ends have exponent $1-H_q(\delta)$ for $\delta<1-1/q$. Thus Theorem~\ref{thm:dual} evaluates the exponent of the KK linear program; in particular no bound derived from that LP alone can beat $1-H_q(\delta)$.
+\end{remark}
+
+\subsection{A fixed number of deletions}
+
+For fixed $t$ and $L=1$, $\Bq=\frac{t!\,q^n}{(q-1)^tn^t}(1+o(1))$, the binary constant of Levenshtein~\cite{Lev66} and its $q$-ary form in~\cite[Thm.~4.3]{KK13}; so in this regime the gain over~\cite{KK13} is non-asymptotic only. Cullina and Kiyavash~\cite[Thm.~2]{CK14} proved $|C|\lesssim\min_{0\le b\le t}q^{n+b}/\bigl((q-1)^t\binom tb\binom nt\bigr)$. The term $b=0$ is our leading term, so their bound is asymptotically stronger exactly when $\binom tb>q^b$ for some $b\ge1$, which happens if and only if $t>q$ (for $t\le q$, $\binom tb\le t^b\le q^b$); for $q=2$ the ratio is $3/2$ at $t=3$ and $2$ at $t=4$. For $q=2$ and $t=1$, the iterated cover of~\cite{CK16} gives $\frac{2^n}{n+1}(1+O(n^{-2}))$, better than $B_{2,1}(n)=\frac{2^n-2}{n-1}$. For list decoding with a fixed number $t$ of deletions and $q=2$, Lin~\cite{Lin26} notes that Levenshtein's argument gives $|C|=O_t(L\,2^n/n^t)$ and proves that codes of size $\Omega_t(L\,2^n/n^t)$ exist whenever $\Omega(t\log n)\le L\le n^t$; in that range the explicit bound $|C|\le L\,B_{2,t}(n)=(1+o(1))\,t!\,L\,2^n/n^t$ of Theorem~\ref{thm:list} is therefore tight up to a factor depending only on $t$. The strength of Theorem~\ref{thm:list} is the linear regime $t=\delta n$ and arbitrary $L$.
+
+\subsection{Unique decoding at a linear fraction of deletions}\label{sec:unique}
+
+Let $R^{\mathrm{uniq}}_q(\delta)$ be the largest asymptotic rate of $q$-ary codes correcting $\lfloor\delta n\rfloor$ deletions ($L=1$). Theorem~\ref{thm:capacity} gives
+\begin{equation}\label{eq:uniq}
+  R^{\mathrm{uniq}}_q(\delta)\le1-H_q(\delta)\qquad(0\le\delta\le1-1/q).
+\end{equation}
+Note that correcting $t$ deletions means minimum Levenshtein distance at least $2t+2$ but only Hamming distance at least $t+1$, so Hamming-metric converses must be applied at relative distance $\delta$, not $2\delta$; any such converse is at least the Hamming Gilbert--Varshamov rate $1-H_q(\delta)$.
+
+\begin{proposition}\label{prop:unique}
+Let $q\ge2$ and $0<\delta<1-1/q$. The value $1-H_q(\delta)$, which by Theorem~\ref{thm:capacity} bounds the rate for every fixed list size (and gives~\eqref{eq:uniq} for $L=1$), is strictly smaller than each of the following:
+\begin{enumerate}
+\item[(a)] Yasunaga's bounds $\frac{1-H_q(\delta)}{1-\delta}$~\cite[Cor.~2]{Yas24} and $(1+\delta)\bigl(1-H_q(\frac{\delta}{1+\delta})\bigr)$~\cite[Cor.~1]{Yas24};
+\item[(b)] for every fixed list size $L\ge1$, the deletion-only case of the higher-order Elias-type bound of Kiah, Wei and Zeng~\cite[Thm.~31]{KWZ26}, namely $G_q\bigl(1-(1-\delta)^{1/L}\bigr)$ with $G_q(p)=\frac{1-H_q(p)}{1-p}$;
+\item[(c)] for $q=2$: the Levenshtein-type bound $\mathsf U^{\mathrm{SL}}_2(\delta)$ of~\cite[Cor.~29]{KWZ26};
+\item[(d)] for $q=2$: the optimized Johnson-type bound of Yang~\cite[Thm.~1.7, Eqs.~(11)--(12)]{Yang26}.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) The first is immediate since $1-H_q(\delta)>0$. For the second, a direct computation gives
+$(1+\delta)\bigl(1-H_q(\frac{\delta}{1+\delta})\bigr)-(1-H_q(\delta))=\psi(\delta):=\delta-(1-\delta)\log_q(1-\delta)-(1+\delta)\log_q(1+\delta)$. We have $\psi(0)=0$ and $\psi'(\delta)=1+\log_q\frac{1-\delta}{1+\delta}$, which is positive for $\delta<\frac{q-1}{q+1}$ and negative afterwards; and $\psi(1-1/q)=1-(2-\frac1q)\log_q(2-\frac1q)>0$, because $(2-\frac1q)^{2-1/q}<q$ (for $q=2$ square both sides to get $(3/2)^3<4$; for $q=3$ cube both sides to get $(5/3)^5<27$; for $q\ge4$ the left side is less than $4\le q$). Hence $\psi>0$ on $(0,1-1/q]$.
+
+(b) With insertion fraction $0$, the insertion branch of~\cite[Thm.~31]{KWZ26} has $p_{\mathrm{ins}}=0$ and $G_q(0)=1$, so the bound is $G_q(p_{\mathrm{del}})$ with $p_{\mathrm{del}}=1-(1-\delta)^{1/L}\le\delta$. Since $G_q'(p)=\log_q\bigl(\frac{qp}{q-1}\bigr)/(1-p)^2<0$ on $(0,1-1/q)$~\cite[Eq.~(11)]{KWZ26}, $G_q(p_{\mathrm{del}})\ge G_q(\delta)>1-H_q(\delta)$ by (a).
+
+(c) In~\cite[Cor.~29]{KWZ26}, $\mathsf U^{\mathrm{SL}}_2(\delta)=\min\{1-\delta,\ \inf_{\rho\in[\delta,1]}\max\{1-\delta-\Psi(\rho,\delta),\ \overline H_2(\rho)\}\}$, where $\overline H_2(\rho)=1$ for $\rho\ge1/2$ and $\Psi(\rho,\delta)$ is the exponent of $\sum_{i\le\delta n}\binom{(\rho-\delta)n}{i}$. First, $1-\delta>1-h_2(\delta)$. For $\rho\ge1/2$ the maximum is at least $1$. For $\rho<1/2$, monotonicity of the truncated binomial sum in its upper parameter gives $\Psi(\rho,\delta)\le\frac12h_2(\min(2\delta,\frac12))$. If $0<\delta\le1/4$, the function $h_2(\delta)-\delta-\frac12h_2(2\delta)$ vanishes at $0$ and has derivative $\log_2\frac{1-\delta}{1-2\delta}>0$; if $1/4\le\delta<1/2$, then $h_2(\delta)>\delta+\frac12$ by concavity (strict at $1/4$, equality at $1/2$). In both cases $1-\delta-\Psi(\rho,\delta)\ge1-\delta-\frac12h_2(\min(2\delta,\frac12))>1-h_2(\delta)$, uniformly in $\rho$, so the infimum is also strictly larger.
+
+(d) See Appendix~\ref{app:yang}.
+\end{proof}
+
+Table~\ref{tab:unique} shows sample values.
+
+\begin{table}[t]
+\centering
+\caption{Binary unique-decoding upper bounds: the bound~\eqref{eq:uniq}, Yasunaga's Corollaries~1 and~2, and numerical minima of Yang's bound~\cite[Eq.~(11)]{Yang26} (computed by differential evolution).}\label{tab:unique}
+\begin{tabular}{rcccc}
+\toprule
+$\delta$ & $1-h_2(\delta)$ & $(1+\delta)(1-h_2(\frac{\delta}{1+\delta}))$ & $\frac{1-h_2(\delta)}{1-\delta}$ & Yang (numerical)\\
+\midrule
+0.01 & 0.91921 & 0.92906 & 0.92849 & 0.92818\\
+0.05 & 0.71360 & 0.75999 & 0.75116 & 0.74762\\
+0.10 & 0.53100 & 0.61655 & 0.59000 & 0.58167\\
+0.20 & 0.27807 & 0.41997 & 0.34759 & 0.33326\\
+0.30 & 0.11871 & 0.28685 & 0.16958 & 0.15679\\
+0.40 & 0.02905 & 0.19163 & 0.04842 & 0.04303\\
+0.45 & 0.00723 & 0.15432 & 0.01314 & 0.01151\\
+0.49 & 0.00029 & 0.12850 & 0.00057 & 0.00050\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Where an older bound is stronger.}
+Guruswami, He and Li~\cite{GHL23} proved that the zero-rate threshold for adversarial bit deletions is below $1/2$. With the explicit constants of~\cite[Thm.~8.5]{GHL23} (their $\eps=10^{-6}$ and $\eta=\eps^6/900$), binary unique decoding has rate $0$ for all $\delta\ge b:=\frac12-\frac{10^{-36}}{900}$, whereas~\eqref{eq:uniq} is positive on $[b,1/2)$. A standard shortening argument strengthens this: for $0<\delta<b$, fix a most frequent prefix of length $n-k$ with $k=\lfloor\lfloor\delta n\rfloor/b\rfloor$; the suffixes of the codewords with that prefix form a code of length $k$ correcting at least $\lfloor bk\rfloor$ deletions, so by~\cite{GHL23} it has $2^{o(n)}$ words, and $R^{\mathrm{uniq}}_2(\delta)\le\max(0,1-\delta/b)$. Since $h_2(\delta)/\delta$ is strictly decreasing, $1-h_2(\delta)<1-\delta/b$ exactly for $\delta<r$, where $r$ is the unique solution of $h_2(r)=r/b$; numerically $b-r\approx1.78\cdot10^{-78}$. So~\eqref{eq:uniq} is the better of the two on $(0,r)$ and the GHL-based bound is better on $(r,1/2)$. Combining further older results can move this crossover slightly; we make no claim that~\eqref{eq:uniq} improves every combination of earlier theorems, and we do not claim to determine $R^{\mathrm{uniq}}_q$.
+
+\subsection{Deletion-only outer bounds from alphabet reduction}
+
+\begin{proposition}\label{prop:hss-outer}
+The outer bound of~\cite[Thm.~1.3]{HSS18} exceeds $1-H_q(\delta)$ at every $\delta\in(0,1-1/q)$.
+\end{proposition}
+\begin{proof}
+At $\delta=d/q$ the bound is $f(\delta)=(1-\delta)\bigl(1-\log_q\frac1{1-\delta}\bigr)$, and between consecutive such points it is the linear interpolation~\cite[Thm.~1.3]{HSS18}. A direct computation gives $f(\delta)-(1-H_q(\delta))=\delta\log_q\frac{q-1}{q\delta}$, which is positive for $0<\delta<1-1/q$. Since $1-H_q$ is strictly convex and agrees with the outer bound at $\delta=0$, the outer bound is at least the chord of $1-H_q$ between consecutive grid points (both endpoint values dominate). Strict convexity gives strict inequality at each interior point of the chord.
+\end{proof}
+
+Haeupler and Shahrasbi state that their general outer bound matches the deletion-only bound of~\cite{HSS18} on the deletion-only cut~\cite[\S1]{HS22}; so Theorem~\ref{thm:capacity} shows that, for deletions, the random-coding inner bound and not the outer bound is the list-decoding capacity.
+
+\subsection{Alphabet size}
+
+Haeupler, Shahrasbi and Sudan~\cite[Cor.~1.4]{HSS18} proved that there is a function $f:(0,1)\to(0,1)$ such that any family of codes that is list-decodable with polynomial lists from a $\delta$ fraction of deletions and has rate $1-\delta-\eps$ must have alphabet size $q\ge\exp(f(\delta)/\eps)$. Theorem~\ref{thm:capacity} gives the exact condition. Let $h(\delta)=-\delta\ln\delta-(1-\delta)\ln(1-\delta)$ (natural logarithms).
+
+\begin{corollary}\label{cor:alphabet}
+Fix $\delta\in(0,1)$ and $0<\eps<1-\delta$. A family of $q$-ary codes of rate at least $1-\delta-\eps$ that is list-decodable from a $\delta$ fraction of deletions with lists of size $q^{o(n)}$ exists only if $\delta<1-1/q$ and $H_q(\delta)-\delta\le\eps$; in particular
+\[
+  \ln q\ \ge\ \frac{h(\delta)-\delta/(q-1)}{\eps}.
+\]
+Conversely, if $q>1/(1-\delta)$ and $\ln q>h(\delta)/\eps$, such a family exists with constant list size. Hence the smallest admissible alphabet $q^*(\delta,\eps)$ satisfies $\ln q^*(\delta,\eps)=(h(\delta)+o(1))/\eps$ as $\eps\to0$.
+\end{corollary}
+\begin{proof}
+Write $H_q(\delta)-\delta=\bigl[h(\delta)-\delta\ln\frac{q}{q-1}\bigr]/\ln q$. If such a family exists, its rate is positive, so $\delta<1-1/q$ by Theorem~\ref{thm:capacity}, and $1-\delta-\eps\le1-H_q(\delta)$. Since $\ln\frac q{q-1}\le\frac1{q-1}$, this gives the displayed bound. Conversely, if $\ln q>h(\delta)/\eps$ then $H_q(\delta)-\delta<h(\delta)/\ln q<\eps$, and $q>1/(1-\delta)$ means $\delta<1-1/q$; Theorem~\ref{thm:capacity}(b) applies. As $\eps\to0$ we must have $q^*\to\infty$: for bounded $q$, $H_q(\delta)-\delta$ is bounded below by a positive constant, because $H_q(\delta)>\delta$ on $(0,1-1/q)$ by strict concavity of $H_q$. Then $\delta/(q^*-1)\to0$ and the two bounds match.
+\end{proof}
+
+For $\delta=1/2$, $\eps=1/20$, the necessary condition is $q(q/(q-1))^{10}\ge2^{20}$, and strict inequality suffices for $q>2$. The left side decreases up to $q=11$ and then increases, by logarithmic differentiation. It is below $2^{20}$ at $q=2$ and $q=1\,048\,565$, and above at $q=1\,048\,566$ (integer comparisons after multiplication by $(q-1)^{10}$). Thus $q^*=1\,048\,566$.
+
+% =====================================================================================================
+\section{Formalization in Lean 4}\label{sec:lean}
+
+We use the Lean toolchain \mbox{\texttt{leanprover/lean4:v4.33.1}}~\cite{Lean4331}. The release bundle comprises two self-contained files: \lean{ClosedFormFull.lean} (2312 lines) and \lean{RedTeamListDecoding.lean} (186 lines). Both rely solely on Lean's core library: no Mathlib, no Lake project, no \lean{sorry}, no \lean{native_decide} or \lean{bv_decide}, and no custom \lean{axiom} declarations; finite checks use kernel-evaluated \lean{decide}. Because core Lean provides no binomial coefficient, \lean{Nat.choose} is defined by Pascal's rule and proved equal to the internal \lean{CF.choose}. Polynomials in $z$ are represented as coefficient functions $\mathbb Z\to\Q$, integration over $[0,1]$ is the linear functional $z^k\mapsto1/(k+1)$, and the deletion-marking variable $u$ is eliminated by indexing each object by its deletion count. Table~\ref{tab:lean} maps the paper's statements to Lean declarations.
+
+\begin{table}[t]
+\centering
+\caption{Paper results and Lean declarations. Statements are given in mathematical notation. The release scripts check the 24 axiom reports printed by the two files.}\label{tab:lean}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{11.8cm}@{}}
+\toprule
+Paper & Lean declaration(s) and statement\\
+\midrule
+Theorem~\ref{thm:dual}, inequality & \lean{CF.closed_form_dual}. Any alphabet with decidable equality, $1\le t<|x|$, and any duplicate-free list $\Lambda$ whose members are exactly the sublists $y$ of $x$ with $|y|+t=|x|$: $1\le\sum_{y\in\Lambda}1/\binom{r(y)+t-1}{t}$.\\
+Lemma~\ref{lem:unique} & \lean{CF.canon_mem}, \lean{CF.canon_nodup}: starting in \texttt{none}, \lean{CF.canon} lists exactly the sublists, without duplicates. In state \texttt{some c} it lists those $y\sub x$ for which $cy\not\sub x$.\\
+Lemmas~\ref{lem:beta}--\ref{lem:rec}, Proposition~\ref{prop:pos} & \lean{CF.I_Dz}, \lean{CF.beta_closed}, \lean{CF.K_eq} (derivation identity), \lean{CF.g_same}, \lean{CF.g_diff_zero}, \lean{CF.g_diff_succ} (transfer); \lean{CF.H_nil_zero}, \lean{CF.H_nil_succ}, \lean{CF.H_a_zero}, \lean{CF.H_a_succ}, \lean{CF.H_s}, \lean{CF.H_c_zero}, \lean{CF.H_c_succ} (R1--R4 by coefficient), \lean{CF.H_PosD}, \lean{CF.K_PosZ} (nonnegative Bernstein certificates), \lean{CF.main_canon}.\\
+Lemma~\ref{lem:closed} & \lean{CF.kk_closed_form_sum}. For $q\ge2$, $1\le t<n$ and any duplicate-free enumeration of $(\mathrm{Fin}\,q)^{n-t}$, the weight sum equals $\bigl(q^n-q\sum_{j<t}(q-1)^j\binom{n-1}{j}\bigr)/\bigl((q-1)^t\binom{n-1}{t}\bigr)$ in $\Q$.\\
+Theorem~\ref{thm:list} & \lean{list_decodable_deletion_bound}. For $q\ge2$, $1\le t<n$, every $L$ and every $C$ satisfying \lean{IsListDecodableDeletionCode} with parameters $q,n,t,L$: $(q-1)^t\binom{n-1}{t}|C|\le L\,\bigl(q^n-q\sum_{j<t}(q-1)^j\binom{n-1}{j}\bigr)$ in $\N$, the sum written as a \lean{foldl} over \texttt{List.range t}. Proved from \lean{CF.list_code_bound} (weak LP duality with multiplicity $L$).\\
+Theorem~\ref{thm:list}, crude form & \lean{list_decodable_binomial_bound}: $(q-1)^t\binom{n-1}{t}|C|\le L\,q^n$.\\
+Theorem~\ref{thm:list}, $L=1$ & \lean{closed_form_deletion_bound}, \lean{IsQaryDeletionCode.listDecodable_one}, \lean{closed_form_deletion_bound_via_list}.\\
+Corollary~\ref{cor:local} & \lean{CF.corollary3_all}. For every word over any alphabet with decidable equality and every $t\ge0$, with no length hypothesis: $(t+1)\,|D_{t+1}(x)|\le\sum_{y\in D_t(x)}(r(y)+t)$, with $D_t(x)$ given by \lean{CF.Dt}.\\
+Remark~\ref{rem:upto}; operational restatement & \lean{RedTeam.steps_iff}, \lean{RedTeam.ball_iff}, \lean{RedTeam.code_iff} (exact steps, ball membership, code predicate); \lean{RedTeam.up_to} ($t\le n$); \lean{RedTeam.headline}, \lean{RedTeam.headline_rational}, \lean{RedTeam.zero_list} (Theorem~\ref{thm:list} hypotheses); \lean{RedTeam.too_many_deletions} ($|x|<t$ implies $D_t(x)=\emptyset$).\\
+Remark~\ref{rem:tight}(i) & \lean{RedTeam.witness_ok}, \lean{RedTeam.witness_requires_two}, \lean{RedTeam.witness_optimal}, \lean{RedTeam.witness_floor}.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Trusted base.} The theorem statements depend only on core \lean{List.Sublist}, \lean{List.Nodup}, \texttt{Fin q}, natural and rational arithmetic, and the following definitions in \lean{ClosedFormFull.lean}: \lean{CF.runs} (number of runs), \mbox{\lean{Nat.choose}}, \lean{CF.Dt} (a duplicate-free enumeration of $D_t(x)$, whose membership is characterized by \mbox{\lean{CF.Dt_mem}}), \lean{CF.allWords} (an enumeration of $(\mathrm{Fin}\,q)^m$, complete and duplicate-free by \lean{CF.mem_allWords} and \lean{CF.nodup_allWords}), and \lean{IsListDecodableDeletionCode} ($C$ is duplicate-free, every codeword has length $n$, and every $y$ with $|y|+t=n$ is a sublist of at most $L$ codewords). The integer theorem is derived from an additive inequality prior to natural-number subtraction, preventing truncated subtraction from introducing spurious bounds, and the headline declarations explicitly require $q\ge2$.
+
+\paragraph{Independent operational restatement.} The companion file \lean{RedTeamListDecoding.lean} was written independently by a different AI system (Section~\ref{sec:ai}). It defines deletion operationally (a single step removes one coordinate; a deletion path consists of $t$ steps), defines list decodability by bounding every duplicate-free collection of codewords compatible with a common received word, proves equivalence with \lean{IsListDecodableDeletionCode} for all $q,n,t,L$ (\lean{RedTeam.code_iff}), derives the at-most-$t$ equivalence (\lean{RedTeam.up_to}), and re-derives the rational form of Theorem~\ref{thm:list} directly from weighted double counting and Lemma~\ref{lem:closed} (\lean{RedTeam.headline_rational}).
+
+\paragraph{Verification.} The release script \lean{verify.ps1} (Windows) or \lean{verify.sh} (Linux, macOS) verifies the SHA-256 digests of both Lean sources and \texttt{lean-toolchain}, compiles both files, checks that the build logs contain no error, warning or \lean{sorry} and that all 24 \texttt{\#print axioms} reports lie within $\{\text{\texttt{propext}},\,\text{\lean{Classical.choice}},\,\text{\lean{Quot.sound}}\}$, replays both modules via \texttt{leanchecker}, and finally re-checks \texttt{Init}, \texttt{ClosedFormFull} and \texttt{RedTeamListDecoding} from scratch with \texttt{leanchecker -{}-fresh}. On a Windows~11 desktop (12 logical processors, 32~GB RAM), a clean run took 38~s: 2.8~s to compile \lean{ClosedFormFull.lean}, 0.6~s for \lean{RedTeamListDecoding.lean}, 2.9~s for module replay, and 31.6~s for \texttt{leanchecker -{}-fresh} (ranging from 38 to 48~s across three runs, with the variation concentrated in the fresh replay). Negative controls confirmed that the script fails on modified copies containing a \lean{sorry}, a custom axiom in a reported theorem, or an unhashed source edit.
+
+\paragraph{Scope not formalized.} The equality case of Theorem~\ref{thm:dual}, the asymptotic analysis (Lemma~\ref{lem:estimates}, Proposition~\ref{prop:asym}), achievability (Proposition~\ref{prop:achieve}), Theorem~\ref{thm:separation}, and Section~\ref{sec:compare} are proved on paper only. As an additional check, the equality case and all intermediate identities of Section~\ref{sec:dual} were verified in exact rational arithmetic for every word with $q=2,n\le12$; $q=3,n\le7$; and $q=4,n\le6$ (across all $1\le t<n$), and an adversarial search over structured and simulated-annealing words of up to 40 runs found no counterexample.
+
+\paragraph{Related formalization.} Soysal~\cite{Soy26} recently gave an end-to-end Lean formalization of an upper bound on the Shannon capacity of the stochastic binary deletion channel. That addresses a different setting from Theorems~\ref{thm:dual} and~\ref{thm:list}, which are finite-length statements for adversarial block codes and list decoding.
+
+% =====================================================================================================
+\section{Open problems, acknowledgments and AI-usage disclosure}\label{sec:open}
+
+\subsection{Open problems}
+\begin{enumerate}
+\item \emph{Mixed insertions and deletions.} Con, Doron and Ribeiro determined the binary insertion list-decoding capacity~\cite{CDR26}, and Theorem~\ref{thm:capacity} settles deletions. The capacity for a $\gamma$ fraction of insertions together with a $\delta$ fraction of deletions remains open; see~\cite{GHS21,HS22} for the feasibility region and bounds.
+\item \emph{Fixed list size.} Determine the largest rate for a fixed constant $L$, in particular for unique decoding ($L=1$), where even the zero-rate threshold for binary deletions is unknown~\cite{BGH17,GHL23}.
+\item \emph{Second-order terms.} For $0<\delta<1-1/q$, Theorems~\ref{thm:list} and~\ref{thm:capacity} give $\log_q|C|\le n(1-H_q(\delta))+\log_qL+O(\log n)$. Determine the exact lower-order term, and the dependence of the minimal list size on the gap to capacity.
+\item \emph{Explicit codes.} Construct explicit, efficiently decodable $q$-ary codes that achieve $1-H_q(\delta)-\eps$ with small lists for every fixed $q$ and $0<\delta<1-1/q$.
+\end{enumerate}
+
+\subsection{Acknowledgments}
+The author thanks the developers of Lean~4 and its kernel checker. AI systems from Anthropic, OpenAI, Google, xAI, Mistral AI, Zhipu AI and DeepSeek contributed to the proofs, Lean code, verification, prior-art screening, cross-review and writing; Section~\ref{sec:ai} identifies the systems and their roles.
+
+\emph{Funding and competing interests.} No funding was received for this work. The author declares no competing interests.
+
+\subsection{AI-usage disclosure}\label{sec:ai}
+% Modeled on the AI-usage declaration of Con--Doron--Ribeiro (arXiv:2607.03989v2, Sec. 1.3) and on the IEEE
+% requirement that AI-generated content be disclosed in the acknowledgments, naming the system and the sections.
+AI systems were used extensively in this work, and we describe their roles here.
+\begin{itemize}
+\item \emph{Proof discovery.} Google Gemini~4~Neon found the derivation-based proof of Theorem~\ref{thm:dual} (Sections~3.3--3.4: the operator $\mathcal D$, the polynomials $H_{s,a}$ and the recurrences (R1)--(R4)). Anthropic Claude Opus~5.5 refereed it line by line, proved the equality case and Corollary~\ref{cor:local}, checked every identity in exact arithmetic, and formalized the proof in Lean~4. OpenAI GPT-6.2~Sol identified the list-decoding capacity consequence (Section~\ref{sec:capacity}). Google Gemini~4~Hydrogen identified the global Diggavi--Grossglauser derivative perturbation (Section~\ref{sec:separation}).
+\item \emph{Formalization.} Claude Opus~5.5 wrote \lean{ClosedFormFull.lean}. OpenAI GPT-6.2~Astra wrote the independent operational restatement \lean{RedTeamListDecoding.lean} and ran a fresh kernel replay. Correctness of both files rests on the Lean kernel, not on the models (Section~\ref{sec:lean}).
+\item \emph{Multi-family red-teaming and prior-art screening.} Models from seven independent families---Anthropic Claude (Opus~5.5, Sonnet~5.5, Fable~5.2), OpenAI Codex (GPT-6.2~Astra, GPT-6.2~Sol), Google Gemini (Gemini~4~Neon, Gemini~4~Hydrogen), xAI Grok~4.7, Mistral Large~4, Zhipu GLM~5.3 and DeepSeek V4.1~Flash---conducted independent mathematical verification and literature and prior-art audits. Two findings of GPT-6.2~Astra (the domain $2t\le n$ of~\cite[Thm.~4.1]{KK13} and the crossover with~\cite{GHL23}) are reflected in Section~\ref{sec:compare}.
+\item \emph{Writing and cross-review.} This manuscript was drafted by Claude Opus~5.5 and then cross-reviewed and revised in sequence by GPT-6.2~Astra (mathematical exposition, source attributions and release checks), Claude Fable~5.2 (re-derivation of the proofs, comparison of every cited statement with its source, and the direct argument for the strict Holevo inequality in Appendix~\ref{app:yang}), and Gemini~4~Neon (final audit, spectral simplification of Appendix~\ref{app:yang}, and editorial polish).
+\item \emph{Human direction and responsibility.} The author (Nelson Le Pezennec) directed the research, defined the scope and claims, inspected the verification artifacts and source attributions, and takes full responsibility for the manuscript.
+\end{itemize}
+
+% =====================================================================================================
+\appendix
+\section{Proof of Proposition~\ref{prop:unique}(d)}\label{app:yang}
+
+For $q=2$, Yang's bound~\cite[Thm.~1.7]{Yang26} is
+\[
+  R^{\mathrm{uniq}}_2(\delta)\le\inf_{\substack{0\le\sigma<\delta\\0\le\omega\le1/2}}\frac{1-\sigma}{1-\omega}\Bigl(1-h_2(\omega)+U\Bigl(\frac{2(\delta-\sigma)(1-\omega)}{1-\sigma},\omega\Bigr)\Bigr),
+\]
+where $U(s,\omega)=h_2\Bigl(\frac12\bigl(1-\sqrt{1-c^2}\bigr)\Bigr)$ with $c=\sqrt{4\omega(1-\omega)-s(2-s)}-s$ if $s<2\omega(1-\omega)$, and $U(s,\omega)=0$ otherwise. Fix $0<\delta<1/2$ and write $f(a)=1-h_2(a)$. Put $a=(\delta-\sigma)/(1-\sigma)\in(0,\delta]$, so that $1-\sigma=(1-\delta)/(1-a)$ and the first argument of $U$ is $2a(1-\omega)$. The function $f(a)/(1-a)$ is strictly decreasing on $(0,1/2)$, because its derivative is $\log_2(2a)/(1-a)^2<0$; since $a\le\delta$, this gives
+\begin{equation}\label{eq:yang-base}
+  (1-\sigma)f(a)=(1-\delta)\frac{f(a)}{1-a}\ \ge\ f(\delta).
+\end{equation}
+
+\emph{Case $\omega\le a$.} Then $2a(1-\omega)\ge2\omega(1-\omega)$, so $U=0$, and the objective is $(1-\sigma)\frac{f(\omega)}{1-\omega}$. Since $\omega\le a<1/2$, $\frac{f(\omega)}{1-\omega}>f(\omega)\ge f(a)$ when $\omega>0$, and $\frac{f(0)}{1}=1>f(a)$; so the objective exceeds $(1-\sigma)f(a)\ge f(\delta)$.
+
+\emph{Case $\omega>a$.} Put $v=a(1-\omega)$; then $0<v<\omega(1-\omega)$. Consider two bits $(X,Y)$ with joint distribution matrix $P=\bigl(\begin{smallmatrix}1-\omega-v & v\\ v & \omega-v\end{smallmatrix}\bigr)$, marginals $(1-\omega,\omega)$, and entrywise square root $M$. The rows of $M$, normalized, are unit vectors $\psi_0,\psi_1\in\mathbb R^2$, and $\rho:=M^{\mathsf T}M=(1-\omega)\psi_0\psi_0^{\mathsf T}+\omega\,\psi_1\psi_1^{\mathsf T}$ is a density matrix (trace $1$). Use base-two logarithms for both classical and von Neumann entropy. The determinant of $\rho$ is $(\det M)^2$, with
+\[
+  2\det M=2\sqrt{(1-\omega-v)(\omega-v)}-2v=\sqrt{4\omega(1-\omega)-2v(2-2v)}-2v=c
+\]
+for $s=2v$; hence the eigenvalues of $\rho$ are $\frac12(1\pm\sqrt{1-c^2})$ and its von Neumann entropy equals $U(2v,\omega)$. Measuring the ensemble $\{(1-\omega,\psi_0),(\omega,\psi_1)\}$ in the standard basis produces $Y$ with joint law $P$: writing $\pi_0=1-\omega$ and $\pi_1=\omega$, we have $P(y\mid x)=\psi_x(y)^2$ and $P_Y(y)=\rho_{yy}$. All four entries of $P$ are strictly positive since $0<v<\omega(1-\omega)$, and $\rho$ is positive definite since $(1-\omega-v)(\omega-v)-v^2=\omega(1-\omega)-v>0$, so that $\det M>0$.
+
+The Holevo bound gives $I(X;Y)\le U(2v,\omega)$, and we require strict inequality. This follows from the equality condition for the Holevo bound (the two states would have to commute~\cite[\S7.2]{Rus02}, whereas the rows of $M$ are neither parallel nor orthogonal, so their rank-one projectors do not commute). To keep the proof self-contained, we also give a direct argument. Fix $x\in\{0,1\}$ and let $H_x$ be the diagonal matrix with entries $\log_2\bigl(P(y\mid x)/P_Y(y)\bigr)$. Because $\rho$ is positive definite and every entry of $P$ is positive, both $\log_2\rho$ and $H_x$ are finite Hermitian matrices, so $\gamma_x:=2^{\log_2\rho+H_x}/Z_x$ with $Z_x:=\operatorname{tr}2^{\log_2\rho+H_x}>0$ is a positive definite $2\times2$ density matrix. Applying the Golden--Thompson inequality $\operatorname{tr}e^{A+B}\le\operatorname{tr}(e^Ae^B)$ for Hermitian $A,B$~\cite[\S3.2]{Rus02} to $A=(\ln2)\log_2\rho$ and $B=(\ln2)H_x$ yields
+\[
+  Z_x\ \le\ \operatorname{tr}\bigl(\rho\,2^{H_x}\bigr)=\sum_y\rho_{yy}\,\frac{P(y\mid x)}{P_Y(y)}=1 .
+\]
+Because the two eigenvalues of the positive definite $2\times2$ density matrix $\gamma_x$ are positive and sum to $1$, its largest eigenvalue $\mu$ satisfies $\mu<1$. Expanding the unit vector $\psi_x$ in an eigenbasis of $\gamma_x$ therefore gives $-\langle\psi_x,(\log_2\gamma_x)\psi_x\rangle\ge-\log_2\mu>0$. Since $\log_2\gamma_x=\log_2\rho+H_x-(\log_2Z_x)I$ and $\langle\psi_x,H_x\psi_x\rangle=\sum_y P(y\mid x)\log_2\bigl(P(y\mid x)/P_Y(y)\bigr)$, it follows that
+\[
+  -\langle\psi_x,(\log_2\rho)\psi_x\rangle\ >\ \sum_yP(y\mid x)\log_2\frac{P(y\mid x)}{P_Y(y)}-\log_2Z_x\ \ge\ \sum_yP(y\mid x)\log_2\frac{P(y\mid x)}{P_Y(y)} .
+\]
+Averaging over $x$ with weights $\pi_x$, the left-hand side becomes $-\operatorname{tr}(\rho\log_2\rho)=U(2v,\omega)$ (since $\rho=\sum_x\pi_x\psi_x\psi_x^{\mathsf T}$) and the right-hand side becomes $I(X;Y)$. Hence
+\[
+  U(2v,\omega)>I(X;Y)=h_2(\omega)-(1-\omega)h_2(a)-\omega h_2(v/\omega),
+\]
+using $v/(1-\omega)=a$. Therefore $1-h_2(\omega)+U(2v,\omega)>(1-\omega)f(a)+\omega\bigl(1-h_2(v/\omega)\bigr)\ge(1-\omega)f(a)$, and the objective exceeds $(1-\sigma)f(a)\ge f(\delta)$.
+
+\emph{Infimum.} Because $c\to0$ and hence $U(s,\omega)\to0$ as $s\uparrow2\omega(1-\omega)$ (including at the corner $(s,\omega)=(0,0)$), the objective extends continuously to the compact rectangle $0\le\sigma\le\delta$, $0\le\omega\le1/2$. The two cases above cover every point with $\sigma<\delta$. At $\sigma=\delta$ we have $a=0$, $U(0,\omega)=h_2(\omega)$, and the objective is $\frac{1-\delta}{1-\omega}\ge1-\delta>f(\delta)$, since $h_2(\delta)>\delta$. A continuous function strictly exceeding $f(\delta)$ on a compact set has its infimum strictly larger than $f(\delta)$.\qed
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

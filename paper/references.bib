@@ -1,0 +1,266 @@
+% references.bib -- Paper A
+%
+% Verification record (28 November 2026). Every entry below was checked against at least one of:
+%   [A] final_audit/MASTER_AUDIT_REPORT.md, final_audit_codex/RED_TEAM_ASTRA.md,
+%       final_audit_codex/red_team_build/priority-search.tsv, theory/THEORY_REPORT.md
+%       (identifiers, theorem numbers and statements used in the paper);
+%   [X] arXiv API metadata (export.arxiv.org) for the arXiv identifier: title, authors, dates, comments;
+%   [C] Crossref metadata (api.crossref.org) for the DOI, journal, volume, issue and pages;
+%   [B] the bibliography of Con--Doron--Ribeiro, arXiv:2607.03989v2 (for classical items without a DOI).
+% Result numbers refer to the specified preprint when editions differ.
+% Cross-review pass 2 (28 November 2026): the 22 original entries were re-checked against the arXiv API, Crossref
+% (DataCite for the LIPIcs DOI) and, for every cited theorem, equation, footnote and quotation, the arXiv TeX
+% source or HTML of the cited version (the authors' PDF for DG06; for Lev66, Eq. (1), the matching attribution
+% in CDR26, Lemma 2.1, since the original was not re-read). One entry (Lin26) was added in that pass.
+
+@article{KK13,
+  author  = {Kulkarni, Ankur A. and Kiyavash, Negar},
+  title   = {Nonasymptotic Upper Bounds for Deletion Correcting Codes},
+  journal = {IEEE Transactions on Information Theory},
+  volume  = {59},
+  number  = {8},
+  pages   = {5115--5130},
+  year    = {2013},
+  note    = {\doi{10.1109/TIT.2013.2257917}. Preprint arXiv:1211.3128}
+}
+% [A][X][C]
+
+@inproceedings{HSS18,
+  author    = {Haeupler, Bernhard and Shahrasbi, Amirbehshad and Sudan, Madhu},
+  title     = {Synchronization Strings: List Decoding for Insertions and Deletions},
+  booktitle = {45th International Colloquium on Automata, Languages, and Programming (ICALP 2018)},
+  series    = {LIPIcs},
+  volume    = {107},
+  pages     = {76:1--76:14},
+  year      = {2018},
+  note      = {\doi{10.4230/LIPIcs.ICALP.2018.76}. Full version arXiv:1802.08663}
+}
+% [A][X][B]
+
+@article{LTX20,
+  author  = {Liu, Shu and Tjuawinata, Ivan and Xing, Chaoping},
+  title   = {Efficiently List-Decodable Insertion and Deletion Codes via Concatenation},
+  journal = {IEEE Transactions on Information Theory},
+  volume  = {67},
+  number  = {9},
+  pages   = {5778--5790},
+  year    = {2021},
+  note    = {\doi{10.1109/TIT.2021.3096154}. Cited version: \emph{On List Decoding of Insertion and Deletion Errors}, arXiv:1906.09705v6 (2020)}
+}
+% [A][X]
+
+@misc{CDR26,
+  author       = {Con, Roni and Doron, Dean and Ribeiro, Jo\~{a}o},
+  title        = {The Insertion List-Decoding Capacity and an Improved Bound on the Deletion List-Decoding Capacity},
+  howpublished = {arXiv:2607.03989v2},
+  year         = {2026},
+  note         = {Version 2, 24 November 2026. A preliminary version appears in ITCS 2027}
+}
+% [A][X] (ITCS 2027 from the arXiv comment field)
+
+@inproceedings{HS22,
+  author    = {Haeupler, Bernhard and Shahrasbi, Amirbehshad},
+  title     = {Rate-Distance Trade-offs for List-Decodable Insertion-Deletion Codes},
+  booktitle = {2022 IEEE Information Theory Workshop (ITW)},
+  pages     = {470--475},
+  year      = {2022},
+  note      = {\doi{10.1109/ITW54588.2022.9965935}. Preprint arXiv:2009.13307v2}
+}
+% [X][C][B]
+
+@article{DG06,
+  author  = {Diggavi, Suhas and Grossglauser, Matthias},
+  title   = {On Information Transmission over a Finite Buffer Channel},
+  journal = {IEEE Transactions on Information Theory},
+  volume  = {52},
+  number  = {3},
+  pages   = {1226--1237},
+  year    = {2006},
+  note    = {\doi{10.1109/TIT.2005.864445}. \href{https://indy.epfl.ch/grossglauser/Papers/tit_delchan.pdf}{Authors' preprint}, Cor.~4.2, Eq.~(31)}
+}
+% [A][C][B]; Corollary 4.2, Eq. (31) read from the authors' PDF.
+
+@article{CR21,
+  author  = {Cheraghchi, Mahdi and Ribeiro, Jo\~{a}o},
+  title   = {An Overview of Capacity Results for Synchronization Channels},
+  journal = {IEEE Transactions on Information Theory},
+  volume  = {67},
+  number  = {6},
+  pages   = {3207--3232},
+  year    = {2021},
+  note    = {\doi{10.1109/TIT.2020.2997329}. Preprint arXiv:1910.07199}
+}
+% [A][X][C][B]
+
+@inproceedings{RC23,
+  author    = {Rubinstein, Ittai and Con, Roni},
+  title     = {Improved Upper and Lower Bounds on the Capacity of the Binary Deletion Channel},
+  booktitle = {2023 IEEE International Symposium on Information Theory (ISIT)},
+  pages     = {927--932},
+  year      = {2023},
+  note      = {\doi{10.1109/ISIT54713.2023.10206626}. Preprint arXiv:2305.07156}
+}
+% [A][X][C][B]; Theorem 1.2 read from the arXiv PDF.
+
+@article{GHL23,
+  author  = {Guruswami, Venkatesan and He, Xiaoyu and Li, Ray},
+  title   = {The Zero-Rate Threshold for Adversarial Bit-Deletions is Less Than 1/2},
+  journal = {IEEE Transactions on Information Theory},
+  volume  = {69},
+  number  = {4},
+  pages   = {2218--2239},
+  year    = {2023},
+  note    = {\doi{10.1109/TIT.2022.3223023}. Preprint arXiv:2106.05250v2; FOCS 2021}
+}
+% [A][X][C]
+
+@article{Yas24,
+  author  = {Yasunaga, Kenji},
+  title   = {Improved Bounds for Codes Correcting Insertions and Deletions},
+  journal = {Designs, Codes and Cryptography},
+  volume  = {92},
+  number  = {5},
+  pages   = {1267--1278},
+  year    = {2024},
+  note    = {\doi{10.1007/s10623-023-01342-1}. Preprint arXiv:2107.01785}
+}
+% [A][X][C]; Corollaries 1 and 2 read from the arXiv HTML.
+
+@misc{Yang26,
+  author       = {Yang, Yulin},
+  title        = {Improved {J}ohnson-type Bounds for Insertion-Deletion Codes},
+  howpublished = {arXiv:2605.25090v3},
+  year         = {2026}
+}
+% [A][X]; Theorem 1.7, Eqs. (11)-(12) read from the arXiv HTML.
+
+@misc{KWZ26,
+  author       = {Kiah, Han Mao and Wei, Hengjia and Zeng, Ruixiao},
+  title        = {Exponentially Larger Deletion-Correcting Codes and Constant-List-Decodable Insertion-Deletion Codes},
+  howpublished = {arXiv:2609.21395v2},
+  year         = {2026}
+}
+% [A][X]; Theorem 28, Corollary 29, Theorem 31 read from the arXiv HTML.
+
+@misc{Lin26,
+  author       = {Lin, Andrew D.},
+  title        = {Lower Bounds for all List-Decodable Deletion Codes},
+  howpublished = {arXiv:2609.26650v1},
+  year         = {2026}
+}
+% [X]; added in cross-review pass 2. The main theorem, its corollary and the remark on Levenshtein's upper
+% bound (all in the introduction) were read from the arXiv TeX source of v1 (22 September 2026).
+
+@misc{Soy26,
+  author       = {Soysal, \"{O}zg\"{u}r},
+  title        = {A New Upper Bound on the Binary Deletion Channel Capacity},
+  howpublished = {arXiv:2609.13351v2},
+  year         = {2026}
+}
+% [A][X]
+
+@article{CK14,
+  author  = {Cullina, Daniel and Kiyavash, Negar},
+  title   = {An Improvement to {L}evenshtein's Upper Bound on the Cardinality of Deletion Correcting Codes},
+  journal = {IEEE Transactions on Information Theory},
+  volume  = {60},
+  number  = {7},
+  pages   = {3862--3870},
+  year    = {2014},
+  note    = {\doi{10.1109/TIT.2014.2317698}. Preprint arXiv:1302.6562}
+}
+% [A][X][C]
+
+@article{CK16,
+  author  = {Cullina, Daniel and Kiyavash, Negar},
+  title   = {Generalized Sphere-Packing Bounds on the Size of Codes for Combinatorial Channels},
+  journal = {IEEE Transactions on Information Theory},
+  volume  = {62},
+  number  = {8},
+  pages   = {4454--4465},
+  year    = {2016},
+  note    = {\doi{10.1109/TIT.2016.2565578}. Preprint arXiv:1405.1464}
+}
+% [A][X][C]
+
+@article{Lev66,
+  author  = {Levenshtein, Vladimir I.},
+  title   = {Binary Codes Capable of Correcting Deletions, Insertions, and Reversals},
+  journal = {Soviet Physics--Doklady},
+  volume  = {10},
+  number  = {8},
+  pages   = {707--710},
+  year    = {1966},
+  note    = {Translated from Doklady Akademii Nauk SSSR 163(4):845--848, 1965}
+}
+% [A][B]
+
+@article{BGH17,
+  author  = {Bukh, Boris and Guruswami, Venkatesan and H\aa{}stad, Johan},
+  title   = {An Improved Bound on the Fraction of Correctable Deletions},
+  journal = {IEEE Transactions on Information Theory},
+  volume  = {63},
+  number  = {1},
+  pages   = {93--103},
+  year    = {2017},
+  note    = {\doi{10.1109/TIT.2016.2621044}. Preprint arXiv:1507.01719}
+}
+% [A][X][C]
+
+@article{GHS21,
+  author  = {Guruswami, Venkatesan and Haeupler, Bernhard and Shahrasbi, Amirbehshad},
+  title   = {Optimally Resilient Codes for List-Decoding from Insertions and Deletions},
+  journal = {IEEE Transactions on Information Theory},
+  volume  = {67},
+  number  = {12},
+  pages   = {7837--7856},
+  year    = {2021},
+  note    = {\doi{10.1109/TIT.2021.3120910}}
+}
+% [C][B]
+
+@article{Wac18,
+  author  = {Wachter-Zeh, Antonia},
+  title   = {List Decoding of Insertions and Deletions},
+  journal = {IEEE Transactions on Information Theory},
+  volume  = {64},
+  number  = {9},
+  pages   = {6297--6304},
+  year    = {2018},
+  note    = {\doi{10.1109/TIT.2017.2777471}}
+}
+% [C][B]
+
+@article{Rus02,
+  author  = {Ruskai, Mary Beth},
+  title   = {Inequalities for Quantum Entropy: A Review with Conditions for Equality},
+  journal = {Journal of Mathematical Physics},
+  volume  = {43},
+  number  = {9},
+  pages   = {4358--4375},
+  year    = {2002},
+  note    = {\doi{10.1063/1.1497701}; erratum 46(1):019901, 2005, \doi{10.1063/1.1824214}. Preprint arXiv:quant-ph/0205064}
+}
+% [A][X][C] (journal reference, erratum and DOI from the arXiv record; both DOIs confirmed in Crossref).
+% Section numbers (3.2, 7.2) follow the arXiv preprint. Appendix A of the paper proves the strict inequality
+% it needs directly, so it does not depend on the equality conditions of Section 7.2.
+
+@inproceedings{dMU21,
+  author    = {de Moura, Leonardo and Ullrich, Sebastian},
+  title     = {The {L}ean 4 Theorem Prover and Programming Language},
+  booktitle = {Automated Deduction -- CADE 28},
+  series    = {Lecture Notes in Computer Science},
+  pages     = {625--635},
+  year      = {2021},
+  note      = {\doi{10.1007/978-3-030-79876-5_37}}
+}
+% [C]
+
+@misc{Lean4331,
+  author       = {{The Lean developers}},
+  title        = {{Lean} 4, release v4.33.1},
+  howpublished = {\href{https://github.com/leanprover/lean4/releases/tag/v4.33.1}{Official software release}},
+  year         = {2026},
+  note         = {Toolchain \texttt{leanprover/lean4:v4.33.1}, commit \href{https://github.com/leanprover/lean4/commit/819816b2e0a3bf405af45ae5c7af2491d8f5bee6}{\texttt{819816b2e0a3}}}
+}
+% [A] (commit hash printed by `lean --version` in the audit logs and in verify.ps1)

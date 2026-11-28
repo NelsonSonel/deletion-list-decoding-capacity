@@ -1,0 +1,5 @@
+# Keep the Lean sources byte-identical to the audited files (their SHA-256 is checked by verify.*).
+*.lean -text
+lean-toolchain -text
+SHA256SUMS text eol=lf
+*.sh text eol=lf
