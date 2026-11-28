@@ -13,7 +13,8 @@ date-released: "2026-11-28"
 license: MIT
 repository-code: "https://github.com/NelsonSonel/deletion-list-decoding-capacity"
 url: "https://github.com/NelsonSonel/deletion-list-decoding-capacity"
-# Note: insert Zenodo DOI after v1.0.0 release
+doi: "10.5281/zenodo.24632831"
+# Concept DOI (all versions). Version v1.0.0 DOI: 10.5281/zenodo.24632832
 keywords:
   - deletion channel
   - list decoding

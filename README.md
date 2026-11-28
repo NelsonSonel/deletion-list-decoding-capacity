@@ -1,10 +1,13 @@
 # The List-Decoding Capacity of the q-ary Adversarial Deletion Channel
 
+[![DOI](https://zenodo.org/badge/github/1475806525.svg)](https://doi.org/10.5281/zenodo.24632831)
+[![Verify Lean 4](https://github.com/NelsonSonel/deletion-list-decoding-capacity/actions/workflows/verify.yml/badge.svg)](https://github.com/NelsonSonel/deletion-list-decoding-capacity/actions/workflows/verify.yml)
+
 Lean 4 proofs and manuscript for the paper by Nelson Le Pezennec (Independent Researcher, Lille, France;
 sonel.communication@gmail.com; ORCID https://orcid.org/0009-0001-2563-8284).
 
 Repository: https://github.com/NelsonSonel/deletion-list-decoding-capacity
-<!-- Note: insert Zenodo DOI after v1.0.0 release -->
+Archival DOIs (Zenodo): concept DOI (all versions) [10.5281/zenodo.24632831](https://doi.org/10.5281/zenodo.24632831); v1.0.0 [10.5281/zenodo.24632832](https://doi.org/10.5281/zenodo.24632832).
 
 ## Result
 
